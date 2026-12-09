@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>植物大战讲解师 1.1</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div class="topbar">
+  <button onclick="toggleStats()">伤害统计</button>
+  <button onclick="togglePanel('settingsPanel')">设置</button>
+</div>
+
+<div class="panel" id="settingsPanel">
+  <h2>设置</h2>
+  <div class="row"><span>伤害飘字</span><button onclick="toggleSetting('showDmgText')">切换</button></div>
+  <div class="row"><span>头顶血条</span><button onclick="toggleSetting('showHpBar')">切换</button></div>
+  <div class="row"><span>详细数据</span><button onclick="toggleSetting('showDetails')">切换</button></div>
+  <button class="danger" onclick="restartToMenu()">重新开始</button>
+  <button onclick="togglePanel('settingsPanel')">关闭</button>
+</div>
+
+<div id="statsPopup">
+  <h3>伤害统计</h3>
+  <div id="statsList"></div>
+  <div class="total-row" id="statsTotal"></div>
+</div>
+
+<div id="startScreen">
+  <div id="sideSelect">
+    <h1>植物大战讲解师</h1>
+    <div style="margin:15px 0;font-size:15px;color:#ff8888;font-weight:bold;text-align:center">
+      <label><input type="checkbox" id="hardModeCheckbox" style="transform:scale(1.5);margin-right:8px;vertical-align:middle">
+      开启困难模式（僵尸成长更快，最多选 3 个植物）</label>
+    </div>
+    <p>选择你的植物</p>
+    <div class="choices"><div class="choice" onclick="showRoleSelect()"><h3>开始游戏</h3><span>选择植物</span></div></div>
+  </div>
+  <div id="roleSelect" style="display:none">
+    <h1>植物方</h1>
+    <p id="roleDesc">最多选择 2 个</p>
+    <div class="choices" id="roleChoices"></div>
+    <button class="startBtn" id="startBtn" onclick="confirmRoleSelect()">开始游戏</button>
+    <div class="back" onclick="backToSide()">← 返回</div>
+  </div>
+</div>
+
+<div id="result">
+  <h1 id="resultText"></h1>
+  <div id="shopContainer" style="display:none;margin-top:18px;background:#333;padding:14px;border-radius:8px">
+    <h3 style="color:#ffdd44;margin-bottom:10px">商店（剩余积分：<span id="shopScore">0</span>）</h3>
+    <div class="shop-grid" id="shopLayout"></div>
+  </div>
+  <div id="buffContainer" style="display:none">
+    <div class="buff-layout" id="buffLayout"></div>
+    <button class="nextBtn disabled" id="nextRoundBtn" onclick="tryNextRound()">进入下一回合</button>
+  </div>
+  <button id="resultBtn" style="margin-top:16px;padding:8px 26px;border:none;border-radius:6px;background:#f5c542;color:#222;font-size:16px;cursor:pointer;font-weight:bold;display:none" onclick="restartToMenu()">重新开始</button>
+</div>
+<script src="script.js"></script>
+</body>
+</html>
