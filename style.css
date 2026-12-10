@@ -38,3 +38,16 @@
   #statsPopup h3{color:#f5c542;margin-bottom:10px;font-size:14px;text-align:center;border-bottom:1px solid #555;padding-bottom:6px}
   #statsPopup .stat-row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
   #statsPopup .total-row{margin-top:12px;padding-top:8px;border-top:1px solid #555;font-weight:bold;color:#ffdd44;font-size:14px}
+
+  /* ===== 图鉴 ===== */
+  #codexPanel{min-width:92vw;max-width:94vw;padding:16px 16px 14px}
+  #codexList{max-height:66vh;overflow-y:auto;text-align:left;padding-right:4px}
+  .codex-sec{border-bottom:1px solid #333}
+  .codex-cat{display:flex;justify-content:space-between;align-items:center;color:#f5c542;font-size:14px;font-weight:bold;padding:11px 2px;cursor:pointer;list-style:none}
+  .codex-cat::-webkit-details-marker{display:none}
+  .codex-cat::after{content:'\25BE';color:#888;font-size:12px}
+  .codex-sec[open] .codex-cat::after{content:'\25B4'}
+  .codex-count{color:#777;font-size:11px;font-weight:normal;margin-left:auto;margin-right:10px}
+  .codex-item{padding:8px 0 10px;border-top:1px dashed #2e2e2e}
+  .codex-name{color:#ffdd88;font-size:13px;font-weight:bold;margin-bottom:4px}
+  .codex-line{font-size:12px;color:#b9b9b9;line-height:1.7}
