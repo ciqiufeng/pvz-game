@@ -41,6 +41,7 @@ ice_super:      { name:'寒冰超级机枪射手', color:'#2060d0', glow:'#60a0f
   cherry_super:   { name:'樱桃超级机枪射手', color:'#a02020', glow:'#ff6060', hp:300, groupTime:2000, count:6, damage:600, aoe:true, hasUlt:true, r:PLANT_R },
   destroyer_super:{ name:'毁灭超级机枪射手', color:'#5a2a8a', glow:'#c080ff', hp:300, groupTime:2000, count:6, damage:400, hasUlt:true, hasBigShot:true, r:PLANT_R },
   blaze:          { name:'赤焰机枪', color:'#ff4500', glow:'#ffaa00', hp:300, groupTime:2000, count:4, damage:250, hasBlaze:true, r:PLANT_R },
+  blaze_super:    { name:'赤焰超级机枪射手', color:'#ff4500', glow:'#ffaa00', hp:300, groupTime:2000, count:6, damage:400, hasUlt:true, hasBlaze:true, r:PLANT_R },
   sun_god:        { name:'太阳神', color:'#ffaa00', glow:'#ffdd44', hp:300, groupTime:2000, count:5, damage:300, sunGod:true, r:PLANT_R },
   moon_god:       { name:'月亮神', color:'#60a0ff', glow:'#a0c0ff', hp:300, groupTime:2000, count:5, damage:150, moonGod:true, r:PLANT_R },
   corn:           { name:'坍缩玉米投手', color:'#e0c020', glow:'#ffff60', hp:300, groupTime:2500, count:1, damage:200, corn:true, r:PLANT_R },
@@ -81,6 +82,10 @@ let godAvailable = false, hasGod = false, hasForce = false, hasZero = false;
 let hasSunCreate = false, hasGold = false;
 let shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0 };
 let boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosive:false, scythe:false };
+
+/* 积分暴涨（前 5 轮随机出现，2000 积分购买）：0 = 没买；5 = 每轮多得 500% */
+let scoreBoost = 0;
+
 /* 商店专属词条（全部限买一次，全局共享） */
 let spBuffs = {
   gunEssence: 0, coldSnap: 0, boomRoar: 0,
@@ -96,7 +101,7 @@ let moonOrbLife = 0;
 
 function hasRole(k){ return selectedRoles.indexOf(k) >= 0; }
 function hasAnySuper(){
-  return ['super','ice_super','cherry_super','destroyer_super','poison_super']
+  return ['super','ice_super','cherry_super','destroyer_super','poison_super','blaze_super']
     .some(function(k){ return hasRole(k); });
 }
 
@@ -132,7 +137,7 @@ function toggleRole(k, d){
   const max = document.getElementById('hardModeCheckbox').checked ? 3 : 2;
   if (selectedRoles.includes(k)){
     selectedRoles = selectedRoles.filter(function(x){ return x !== k; });
-d.classList.remove('selected');
+    d.classList.remove('selected');
   } else {
     if (selectedRoles.length >= max) return;
     selectedRoles.push(k);
@@ -159,8 +164,9 @@ function startGame(roles){
   round = 1;
   score = 2000;
   sun = 2000;
+  scoreBoost = 0;
   godAvailable = roles.includes('super') && Math.random() < 0.02;
-hasGod = false;
+  hasGod = false;
   hasForce = false;
   hasZero = false;
   hasSunCreate = false;
@@ -190,7 +196,7 @@ function tryNextRound(){
     return;
   }
   pendingBuffs.forEach(function(b){
-const t = buffs[b.target];
+    const t = buffs[b.target];
     if (b.type === 'speed') t.speed++;
     if (b.type === 'power') t.power++;
     if (b.type === 'hp') t.hp++;
@@ -204,11 +210,20 @@ const t = buffs[b.target];
     if (b.type === 'gold_shine') hasGold = true;
   });
   pendingBuffs = [];
-  score += isHardMode ? 1000 : 500;
+
+  /* 回合结算：经济核心翻倍 + 积分暴涨加成 */
+  const baseReward = isHardMode ? 1000 : 500;
+  let reward = baseReward;
+  if (boughtOnce.economy) reward *= 2;
+  if (scoreBoost > 0) reward += Math.max(100, Math.round(baseReward * scoreBoost));
+  score += reward;
+  if (boughtOnce.economy) sun += reward;
+  /* 积分暴涨：第 10 轮后每轮 -10%，最低降到每轮 100（倍率 0.2） */
+  if (round > 10 && scoreBoost > 0) scoreBoost = Math.max(0.2, scoreBoost * 0.9);
+
   round++;
   initRound();
   lastTime = performance.now();
-  requestAnimationFrame(loop);
 }
 
 /* ==================== 植物对象 ==================== */
@@ -216,14 +231,19 @@ function makePlantObj(key, x, y){
 const t = PLANT_TEMPLATES[key];
   const sM = speedMult(key);
   const pM = powerMult(key);
-  const hM = hpMult(key) + shopBuffs.hpUp * 0.2;
+  const hM = hpMult(key) + shopBuffs.hpUp * 1.0;
   const hpMax = t.hp * hM;
   let dmg = t.damage * pM;
   if (key.indexOf('super') >= 0 && hasGod) dmg *= 3;
 
+  /* 基因重组：每层攻速 +15%（间隔缩短）、伤害 +20% */
+  const gLv = shopBuffs.gene;
+  const atkGap = t.groupTime / sM / Math.pow(1.15, gLv);
+  dmg = dmg * Math.pow(1.2, gLv);
+
   const obj = {
     key: key,
-name: t.name,
+    name: t.name,
     color: t.color,
     glow: t.glow,
     r: t.r,
@@ -232,7 +252,7 @@ name: t.name,
     baseY: y,
     hp: hpMax,
     maxHp: hpMax,
-    groupTime: t.groupTime / sM,
+    groupTime: atkGap,
     count: t.count,
     damage: dmg,
     aoe: !!t.aoe,
@@ -268,7 +288,7 @@ speedMult: sM,
     regenTimer: 15000,
     ultBonus: getBuff(key, 'ult'),
     boomBonus: getBuff(key, 'boom'),
-critChance: boughtOnce.crit ? 0.2 : 0,
+    critChance: boughtOnce.crit ? 0.2 : 0,
     pierceAmt: shopBuffs.pierce * 0.1,
 
     /* 太阳神 / 月亮神 */
@@ -287,7 +307,10 @@ critChance: boughtOnce.crit ? 0.2 : 0,
     brimMax: 0,
 
     /* 玄钢坚果 */
-    thornTick: 0
+    thornTick: 0,
+
+    /* 战术充能：开局 1.5 秒金身 */
+    godShield: boughtOnce.charge ? 1500 : 0
   };
   if (obj.isYaochen) obj.brimMax = hpMax;
   return obj;
@@ -314,7 +337,7 @@ layers.push({ name: l[0], color: l[1], hp: Math.round(l[2] * grow), max: Math.ro
     y: y,
     hp: totalHp,
     maxHp: totalHp,
-layers: layers,
+    layers: layers,
     dead: false,
     biting: false,
     biteDmg: t.biteDmg,
@@ -368,7 +391,7 @@ function initRound(){
   gameOver = false;
 
   document.getElementById('result').style.display = 'none';
-document.getElementById('statsPopup').style.display = 'none';
+  document.getElementById('statsPopup').style.display = 'none';
 
   let defX = a.x + a.w * 0.20;
   let atkX = a.x + a.w * 0.08;
@@ -406,7 +429,7 @@ return k !== 'charmed' && k !== 'black_general';
 
   const cnt = {};
   const chosen = [];
-for (let i = 0; i < zCount; i++){
+  for (let i = 0; i < zCount; i++){
     let k = pool[Math.floor(Math.random() * pool.length)];
     let guard = 0;
     while ((cnt[k] || 0) >= 2 && guard < 80){
@@ -439,7 +462,7 @@ const z = zombies[i];
     z.dmgReduction = 0;
     if (z.giant === 'red') z.dmgReduction = 0.10;
     if (leaderAlive && !z.leader) z.leaderArmor = 400;
-}
+  }
 }
 
 function bounce(o, r){
@@ -476,7 +499,7 @@ const isAsh = !!opt.ash;
     if (opt.pierceArmor && opt.pierceArmor > 0){
       dmg = dmg * (1 + opt.pierceArmor);
     }
-}
+  }
 
   dmg = Math.max(1, Math.floor(dmg));
 
@@ -507,6 +530,12 @@ const isAsh = !!opt.ash;
     z.hp -= Math.min(dmg, z.hp);
   }
 
+  /* 死神之镰：本体血量低于 10% 直接斩杀（黑将军免疫） */
+  if (boughtOnce.scythe && !z.leader && z.hp > 0 && z.hp <= z.maxHp * 0.1){
+    z.hp = 0;
+    effects.push({ type:'text', x:z.x, y:z.y-40, text:'斩杀！', life:1000, maxLife:1000, color:'#ff00ff' });
+  }
+
   if (damageStats[src] !== undefined){
     damageStats[src] += dmg;
     totalDamage += dmg;
@@ -518,7 +547,7 @@ const isAsh = !!opt.ash;
       y: y,
       vy: -0.1,
       text: '-' + dmg + (opt.crit ? '!' : ''),
-life: 800,
+      life: 800,
       maxLife: 800,
       color: opt.crit ? '#ff0' : '#ff4d4d'
     });
@@ -555,7 +584,7 @@ function killZombie(z){
 }
 /* ==================== 子弹 ==================== */
 function fireBullet(p, angle, dmg, aoe, big, type){
-bullets.push({
+  bullets.push({
     x: p.x,
     y: p.y,
     vx: Math.cos(angle) * BULLET_SPEED,
@@ -568,7 +597,10 @@ bullets.push({
     dead: false,
     sourceName: p.name,
     crit: Math.random() < (p.critChance || 0),
-    pierce: p.pierceAmt || 0
+    pierce: p.pierceAmt || 0,
+    pierceLeft: (type === 'blaze') ? 2 : 0,
+    pierceDone: false,
+    pierced: []
   });
 }
 
@@ -590,7 +622,7 @@ let gap = p.groupTime / Math.max(1, p.count);
     p.queue.push({ time: gap * (i + 1), angle: baseAngle, damage: p.damage, aoe: p.aoe });
   }
   p.state = 'firing';
-p.stateTimer = p.groupTime;
+  p.stateTimer = p.groupTime;
 }
 
 function startUlt(p){
@@ -610,6 +642,9 @@ function updatePlants(dt){
     const p = plants[pi];
     if (p.hp <= 0) continue;
 
+    /* 战术充能：开局金身倒计时 */
+    if (p.godShield > 0) p.godShield -= dt;
+
     /* ---------- 回血 ---------- */
     if (p.regenBase > 0){
       p.regenTimer -= dt;
@@ -625,7 +660,8 @@ p.hp = Math.min(p.maxHp, p.hp + heal);
     /* ---------- 曜辰坚果 ---------- */
     if (p.isYaochen){
       if (p.reviveCd > 0) p.reviveCd -= dt;
-/* 开洞状态机：冷却 5 秒 → 生成黑洞 → 黑洞坍缩 → 再冷却 5 秒 */
+
+      /* 开洞状态机：冷却 5 秒 → 生成黑洞 → 黑洞坍缩 → 再冷却 5 秒 */
       if (p.holeState === 'cooling'){
         p.holeTimer -= dt;
         if (p.holeTimer <= 0){
@@ -660,7 +696,7 @@ if (p.hp <= 0 && p.reviveCd <= 0){
         p.shieldCap = p.maxHp;
         p.reviveCd = 10000;
         effects.push({ type:'text', x:p.x, y:p.y-40, text:'回溯！', life:1200, maxLife:1200, color:'#8080ff' });
-}
+      }
 
       /* 坍缩：消耗 1/3 盾造成 3 倍伤害（每 2 秒一次） */
       if (p.shield > p.maxHp * 0.34){
@@ -689,7 +725,7 @@ if (p.hp <= 0 && p.reviveCd <= 0){
       if (p.brimMax < p.maxHp * 2 && p.hp >= p.maxHp) p.brimMax = p.maxHp * 2;
       if (p.brimMax > p.maxHp){
         p.brimMax -= p.maxHp * 0.1 / 1000 * dt;
-if (p.brimMax < p.maxHp) p.brimMax = p.maxHp;
+        if (p.brimMax < p.maxHp) p.brimMax = p.maxHp;
       }
       p.hp = Math.min(p.hp, p.brimMax);
     }
@@ -725,7 +761,7 @@ if (p.brimMax < p.maxHp) p.brimMax = p.maxHp;
 for (let i = 0; i < zombies.length; i++){
           const z = zombies[i];
           if (z.dead || z.isCharmed) continue;
-if (sameGrid(z, p)){
+          if (sameGrid(z, p)){
             damageZombie(z, p.damage * p.powerMult, z.x, z.y, p.name);
             damageZombie(z, p.damage * p.powerMult, z.x, z.y, p.name);
           }
@@ -758,7 +794,8 @@ if (sameGrid(z, p)){
           /* 大招判定 */
 let prob = p.key.indexOf('super') >= 0 ? (0.02 + (p.ultBonus || 0) * 0.05) : 0;
           if (p.key.indexOf('super') >= 0 && hasGod) prob *= 3;
-if (p.hasUlt && Math.random() < prob) startUlt(p);
+          if (p.key.indexOf('super') >= 0 && hasGod) prob += 0.23;
+          if (p.hasUlt && Math.random() < prob) startUlt(p);
 
           /* 大弹判定 */
           let isBig = false;
@@ -777,7 +814,7 @@ if (p.hasUlt && Math.random() < prob) startUlt(p);
             if (p.key !== 'destroyer_super'){
               p.queue = [];
               p.state = 'idle';
-              p.stateTimer = 4000;
+              p.stateTimer = boughtOnce.charge ? 2000 : 4000;
               p.shotCount = 0;
               forcedRest = true;
               break;
@@ -788,7 +825,7 @@ if (p.hasCharm) bt = 'charm';
             if (p.hasFire) bt = 'fire';
             if (p.hasIce) bt = 'ice';
             if (p.hasBlaze) bt = 'blaze';
-if (p.isPoison) bt = 'poison';
+            if (p.isPoison) bt = 'poison';
             if (p.isSunGod) bt = 'sun';
             if (p.isMoonGod) bt = 'moon';
             if (p.isCorn) bt = 'corn';
@@ -821,7 +858,7 @@ let nearest = null;
       let nd = Infinity;
       for (let i = 0; i < zombies.length; i++){
         const z = zombies[i];
-if (z.dead || z.isCharmed) continue;
+        if (z.dead || z.isCharmed) continue;
         const d = Math.hypot(z.x - p.x, z.y - p.y);
         if (d < nd){ nd = d; nearest = z; }
       }
@@ -838,13 +875,14 @@ if (z.dead || z.isCharmed) continue;
         else if (p.key === 'ice_super'){ bt = 'ice'; dmg = 160; }
         else if (p.key === 'destroyer_super'){ bt = 'normal'; dmg = 400; }
         else if (p.key === 'poison_super'){ bt = 'poison'; dmg = 180; }
+        else if (p.key === 'blaze_super'){ bt = 'blaze'; dmg = 400; }
         else {
           const r = Math.random();
           if (r < 0.25){ bt = 'ult_normal'; dmg = 80; }
 else if (r < 0.5){ bt = 'ult_charm'; dmg = 30; }
           else if (r < 0.75){ bt = 'ult_fire'; dmg = 40; }
           else { bt = 'ult_ice'; dmg = 30; }
-}
+        }
 
         fireBullet(p, base + spread, dmg * p.powerMult * mult, false, false, bt);
 
@@ -861,14 +899,14 @@ else if (r < 0.5){ bt = 'ult_charm'; dmg = 30; }
         p.ult = false;
         p.ultFireTimer = 0;
         p.shotCount = 0;
-        p.stateTimer = 500;
+        p.stateTimer = boughtOnce.charge ? 250 : 500;
       }
     }
   }
 }
 /* ==================== 冰冻（修复版） ==================== */
 function applyFreeze(z){
-  z.freezeTimer = 4000;
+  z.freezeTimer = shopBuffs.iceBreak >= 1 ? 6000 : 4000;
   z.freezeVal = 0;
   z.freezeCount = (z.freezeCount || 0) + 1;
   effects.push({ type:'text', x:z.x, y:z.y-40, text:'冰冻！', life:1000, maxLife:1000, color:'#60a0ff' });
@@ -876,7 +914,7 @@ function applyFreeze(z){
   if (hasZero && z.freezeCount % 2 === 0){
 effects.push({ type:'circle', x:z.x, y:z.y, r:0, maxR:100, life:500, maxLife:500, color:'#60a0ff' });
     for (let i = 0; i < zombies.length; i++){
-const o = zombies[i];
+      const o = zombies[i];
       if (o.dead || o.isCharmed) continue;
       if (Math.hypot(o.x - z.x, o.y - z.y) < 100){
         damageZombie(o, 5000 * powerMult('ice_super'), o.x, o.y, '绝对零度', { trueDmg: true });
@@ -891,11 +929,13 @@ function addFreezeValue(z, amount){
   z.freezeVal += amount * res;
 
   const lv = getBuff('ice_super', 'freezeLv');
-  const t1 = Math.max(60, 120 - lv * 15);
-  const t2 = Math.max(60, 250 - lv * 15);
-  const t3 = Math.max(60, 500 - lv * 15);
-  const t4 = Math.max(60, 1000 - lv * 15);
-  const t5 = Math.max(60, 2000 - lv * 15);
+  /* 破冰者：每级阈值 -100，满 2 级全部锁 80 */
+  const ib = shopBuffs.iceBreak;
+  let t1 = (ib >= 2) ? 80 : Math.max(60, 120 - lv * 15 - ib * 100);
+  let t2 = (ib >= 2) ? 80 : Math.max(60, 250 - lv * 15 - ib * 100);
+  let t3 = (ib >= 2) ? 80 : Math.max(60, 500 - lv * 15 - ib * 100);
+  let t4 = (ib >= 2) ? 80 : Math.max(60, 1000 - lv * 15 - ib * 100);
+  let t5 = (ib >= 2) ? 80 : Math.max(60, 2000 - lv * 15 - ib * 100);
 
   /* 从小到大顺序判定，达到哪级就定身哪级，绝不再提前抬高阈值 */
   if (z.freezeVal >= t5)      applyFreeze(z);
@@ -907,7 +947,7 @@ else if (z.freezeVal >= t1) applyFreeze(z);
 
 /* ==================== 子弹命中 ==================== */
 function onBulletHit(b, z){
-if (!z || z.dead || z.isCharmed) return;
+  if (!z || z.dead || z.isCharmed) return;
 
   let dmg = b.damage;
     const isIce = (b.type === 'ice' || b.type === 'ult_ice');
@@ -974,7 +1014,7 @@ if (!z || z.dead || z.isCharmed) return;
   if (b.type === 'poison'){
     z.poisonStack = (z.poisonStack || 0) + 1;
 spawnPoisonCloud(z, b.sourceName);
-}
+  }
 
   /* ---- 玉米：75% 黄油 / 25% 黑洞 ---- */
   if (b.type === 'corn'){
@@ -1004,9 +1044,9 @@ spawnPoisonCloud(z, b.sourceName);
 
   /* ---- AOE ---- */
   if (b.aoe || b.big || b.type === 'cherry'){
-    const radius = b.big ? 70 : 35;
+    const radius = (b.big ? 70 : 35) * (boughtOnce.explosive ? 1.5 : 1);
     let aoeDmg = b.damage;
-if (hasForce && b.sourceName && b.sourceName.indexOf('樱桃') >= 0) aoeDmg *= 4;
+    if (hasForce && b.sourceName && b.sourceName.indexOf('樱桃') >= 0) aoeDmg *= 4;
 effects.push({
       type:'circle', x:b.x, y:b.y, r:0, maxR:radius,
       life:350, maxLife:350, color: b.big ? '#c080ff' : (b.color || '#ff6060')
@@ -1037,7 +1077,7 @@ function spawnPoisonCloud(z, src){
       const c = poisons[i];
       const d = Math.hypot(c.x - z.x, c.y - z.y);
       if (d < bd){ bd = d; best = c; }
-}
+    }
     if (best){
       best.stacks = Math.min(60, best.stacks + 5);
       best.r = Math.min(300, best.r + 20);
@@ -1082,7 +1122,7 @@ function updatePoisons(dt){
     } else {
       c.stacks = Math.min(60, c.stacks + 5 * dt / 1000);
       c.r = Math.min(300, c.r + 20 * dt / 1000);
-}
+    }
 
     if (c.tick >= 250){
       c.tick = 0;
@@ -1117,7 +1157,9 @@ function updateBlackholes(dt){
     bh.ageBonus = 0;
     if (bh.fromCorn && spBuffs.cornRuin) bh.ageBonus += 0.04 * (bh.age / 1000);
     if (bh.fromYaochen && spBuffs.yaoRuin) bh.ageBonus += 0.06 * (bh.age / 1000);
-/* 成长：吸弹越多越大，最大 8 倍 */
+
+
+    /* 成长：吸弹越多越大，最大 8 倍 */
     bh.r = Math.min(bh.baseR * 8, bh.baseR + bh.absorbed * 0.6);
 
     /* 玉米·万劫不复：吸附半径 +25 */
@@ -1144,7 +1186,7 @@ function updateBlackholes(dt){
         z.slowTimer = Math.max(z.slowTimer, 200);
         const slowCap = (bh.fromCorn && spBuffs.cornRuin) ? 0.9 : 0.8;
         const slowPct = Math.min(slowCap, 0.25 + (bh.r / bh.baseR) * 0.1);
-z.slowMult = z.leader ? (1 - slowPct * 0.5) : (1 - slowPct);
+        z.slowMult = z.leader ? (1 - slowPct * 0.5) : (1 - slowPct);
         z.slowNotified = true;
       }
     }
@@ -1175,7 +1217,7 @@ z.slowMult = z.leader ? (1 - slowPct * 0.5) : (1 - slowPct);
             effects.push({
               type:'text', x:bh.x, y:bh.y - bh.r - 12,
               text:'已达上限', life:1000, maxLife:1000, color:'#ffcc33'
-});
+            });
           }
         }
       }
@@ -1207,7 +1249,7 @@ z.slowMult = z.leader ? (1 - slowPct * 0.5) : (1 - slowPct);
         /* 2. 灰烬斩杀判定（黑将军除外） */
         if (z.dead) continue;
                 if (z.leader){
-const dl = damageZombie(z, ashValue, z.x, z.y, '坍缩黑洞', { ash: true });
+          const dl = damageZombie(z, ashValue, z.x, z.y, '坍缩黑洞', { ash: true });
           bh.totalDealt = (bh.totalDealt || 0) + dl;
           continue;
         }
@@ -1236,7 +1278,8 @@ const dl = damageZombie(z, ashValue, z.x, z.y, '坍缩黑洞', { ash: true });
             if (bh.fromYaochen && bh.owner){
         bh.owner.holeState = 'cooling';
         bh.owner.holeTimer = 5000;
-/* 金蛋·无尽贪婪：按造成伤害 50% 回盾（上限 50000） */
+
+        /* 金蛋·无尽贪婪：按造成伤害 50% 回盾（上限 50000） */
         if (spBuffs.yaoGreed){
           const add = Math.min(50000, Math.round((bh.totalDealt || 0) * 0.5));
           if (add > 0){
@@ -1272,7 +1315,7 @@ function updateZombies(dt){
         z.slowMult = 1;
         if (z.slowNotified){
           z.slowNotified = false;
-effects.push({ type:'text', x:z.x, y:z.y-40, text:'减速消失', life:1000, maxLife:1000, color:'#60a0ff' });
+          effects.push({ type:'text', x:z.x, y:z.y-40, text:'减速消失', life:1000, maxLife:1000, color:'#60a0ff' });
         }
       }
     }
@@ -1312,7 +1355,7 @@ if (z.bleedTick >= 500){
     if (z.key === 'clown'){
       let nearPlant = false;
       for (let pi = 0; pi < plants.length; pi++){
-const p = plants[pi];
+        const p = plants[pi];
         if (p.hp <= 0) continue;
         if (Math.hypot(p.x - z.x, p.y - z.y) < p.r + z.r + 5){ nearPlant = true; break; }
       }
@@ -1346,7 +1389,7 @@ z.dead = true;
     for (let j = 0; j < zombies.length; j++){
       const o = zombies[j];
       if (o === z || o.dead) continue;
-if (o.isCharmed === z.isCharmed) continue;
+      if (o.isCharmed === z.isCharmed) continue;
       if (!z.isCharmed){
         /* 普通僵尸面前有植物时优先啃植物，不互殴 */
         let blocked = false;
@@ -1380,7 +1423,7 @@ if (p.hp <= 0 || p.noBlock) continue;
 
       if (target.name){
         /* 是植物 */
-let finalDmg = dmg;
+        let finalDmg = dmg;
         if (target.isDefense && target.limitDmg > 0){
           finalDmg = Math.min(dmg, target.limitDmg * dt / BITE_INTERVAL + dmg * 0.15);
         }
@@ -1389,8 +1432,12 @@ let finalDmg = dmg;
 convertPlantToZombie(target);
         } else if (z.leader && target.isDefense){
           applyDamageToPlant(target, 12800 * dt / BITE_INTERVAL, false);
+          /* 荆棘护甲：反弹本次啃咬 50% 真实伤害 */
+          if (boughtOnce.thorn) damageZombie(z, 12800 * dt / BITE_INTERVAL * 0.5, z.x, z.y, '荆棘护甲', { trueDmg: true });
         } else {
           applyDamageToPlant(target, finalDmg, false);
+          /* 荆棘护甲：反弹本次啃咬 50% 真实伤害 */
+          if (boughtOnce.thorn && finalDmg > 0) damageZombie(z, finalDmg * 0.5, z.x, z.y, '荆棘护甲', { trueDmg: true });
         }
       } else {
         /* 是僵尸（互殴） */
@@ -1407,7 +1454,7 @@ convertPlantToZombie(target);
     if (!z.biting){
       z.x += z.vx * dt;
       z.y += z.vy * dt;
-bounce(z, z.r);
+      bounce(z, z.r);
 
       if (target){
         const ang = Math.atan2(target.y - z.y, target.x - z.x);
@@ -1438,7 +1485,7 @@ function triggerGiantHalf(z){
   } else if (kind === 'yellow'){
     /* 扔 5 鬼 */
     for (let i = 0; i < 5; i++){
-const g = makeZombieObj('wallnut', z.x - 60 - Math.random()*60, z.y + (Math.random()-0.5)*160);
+      const g = makeZombieObj('wallnut', z.x - 60 - Math.random()*60, z.y + (Math.random()-0.5)*160);
       zombies.push(g);
     }
     effects.push({ type:'text', x:z.x, y:z.y-70, text:'5 鬼齐发！', life:1200, maxLife:1200, color:'#ffff60' });
@@ -1458,11 +1505,12 @@ for (let i = 0; i < 3; i++){
 /* ==================== 植物受伤 ==================== */
 function applyDamageToPlant(p, dmg, isTrue){
   if (p.hp <= 0) return;
+  if (p.godShield > 0) return;   /* 战术充能：开局 1.5 秒无敌金身 */
   if (p.ult) dmg *= 0.2;   /* 大招期间伤害减免 */
 
   if (!isTrue && p.limitDmg > 0){
     /* 限伤：每次最多吃 limitDmg（按帧折算更合理，这里直接按瞬时上限处理） */
-if (dmg > p.limitDmg){
+    if (dmg > p.limitDmg){
       dmg = p.limitDmg;
     }
     /* 曜辰冷却期 33% 减伤 */
@@ -1503,7 +1551,7 @@ function convertPlantToZombie(p){
   if (idx < 0) return;
   p.hp = 0;
   effects.push({ type:'text', x:p.x, y:p.y-40, text:'转化！', life:1200, maxLife:1200, color:'#f00' });
-const nz = makeZombieObj('black_iron_nut', p.x, p.y);
+  const nz = makeZombieObj('black_iron_nut', p.x, p.y);
   nz.speedMult = 1.5;
   zombies.push(nz);
 }
@@ -1526,7 +1574,7 @@ function loop(now){
 
   if (buffs['ice_super']) buffs['ice_super'].freezeLv = spBuffs.coldSnap;
   if (buffs['destroyer_super']) buffs['destroyer_super'].boom = spBuffs.boomRoar;
-  ['super','ice_super','cherry_super','destroyer_super','poison_super'].forEach(function(k){
+  ['super','ice_super','cherry_super','destroyer_super','poison_super','blaze_super'].forEach(function(k){
     if (buffs[k]) buffs[k].ult = spBuffs.gunEssence;
   });
 
@@ -1535,7 +1583,7 @@ function loop(now){
   for (let i = 0; i < plants.length; i++){
     const p = plants[i];
     if (p.hp <= 0) continue;
-if (p.isSunGod)  sunGods++;
+    if (p.isSunGod)  sunGods++;
     if (p.isMoonGod) moonGods++;
   }
   /* 全场最多各 1 个召唤物 */
@@ -1569,7 +1617,7 @@ if (p.isSunGod)  sunGods++;
       for (let i = 0; i < zombies.length; i++){
         const z = zombies[i];
         if (z.dead || z.isCharmed) continue;
-damageZombie(z, baseSunDmg, z.x, z.y, '太阳神', { trueDmg: true });
+        damageZombie(z, baseSunDmg, z.x, z.y, '太阳神', { trueDmg: true });
       }
     }
   } else {
@@ -1611,14 +1659,26 @@ if (timerMoon >= 1000){
     b.x += b.vx * dt;
     b.y += b.vy * dt;
     if (b.x < a.x || b.x > a.x + a.w || b.y < a.y || b.y > a.y + a.h){
-b.dead = true;
+      b.dead = true;
       continue;
     }
     const hitR = b.big ? 18 : BULLET_R;
     for (let j = 0; j < zombies.length; j++){
       const z = zombies[j];
       if (z.dead || z.isCharmed) continue;
-if (Math.hypot(b.x - z.x, b.y - z.y) < z.r + hitR){
+      if (b.pierced && b.pierced.indexOf(z) >= 0) continue;   /* 这颗子弹已经穿过它了 */
+      if (Math.hypot(b.x - z.x, b.y - z.y) < z.r + hitR){
+        /* 红温穿透：blaze 子弹撞上已经红温的僵尸，且还有穿透次数 */
+        if (b.type === 'blaze' && z.blazeTimer > 0 && b.pierceLeft > 0){
+          if (!b.pierceDone){        /* 一颗子弹穿透全程只出这一次伤害 */
+            onBulletHit(b, z);
+            b.pierceDone = true;
+          }
+          b.pierced.push(z);
+          b.pierceLeft--;            /* 用掉一次穿透，子弹不消失，继续往前飞 */
+          continue;
+        }
+        /* 普通命中：打伤害、子弹消失 */
         onBulletHit(b, z);
         b.dead = true;
         break;
@@ -1647,7 +1707,7 @@ if (Math.hypot(b.x - z.x, b.y - z.y) < z.r + hitR){
   }
 
   /* ---------- 胜负判定 ---------- */
-const allPlantsDead = plants.every(function(p){ return p.hp <= 0; });
+  const allPlantsDead = plants.every(function(p){ return p.hp <= 0; });
   const allZombiesDead = zombies.filter(function(z){ return !z.isCharmed; })
                                  .every(function(z){ return z.dead; });
 if (allPlantsDead){
@@ -1658,6 +1718,9 @@ if (allPlantsDead){
     endGame(true);
   }
 
+  /* 清掉已经死亡的僵尸，避免尸体一直堆在内存里、越玩越卡 */
+  if (!gameOver) zombies = zombies.filter(function(z){ return !z.dead; });
+
   render();
   requestAnimationFrame(loop);
 }
@@ -1667,6 +1730,41 @@ function chosenEmptySafe(){
 }
 
 /* ==================== 结算 ==================== */
+/* 积分暴涨：前 5 轮、不论是不是商店回合，10% 概率在上方多出一个可买词条 */
+function maybeOfferScoreBoost(container){
+  const old = document.getElementById('boostOffer');
+  if (old) old.remove();
+  if (scoreBoost > 0 || round > 5) return;
+  if (Math.random() >= 0.1) return;
+
+  const offer = document.createElement('div');
+  offer.id = 'boostOffer';
+  offer.style.cssText = 'margin:0 0 14px 0;padding:12px;background:#2a1a00;border:2px solid #f5c542;border-radius:8px;color:#ffd76a;text-align:center;';
+
+  const title = document.createElement('div');
+  title.innerHTML = '<b>积分暴涨（限时词条）</b>';
+  offer.appendChild(title);
+
+  const desc = document.createElement('div');
+  desc.style.cssText = 'font-size:13px;margin-top:6px;line-height:1.5';
+  desc.textContent = '积分获取效率 +500%；第 10 轮以后每轮 -10%，最低保底每轮 100 积分。';
+  offer.appendChild(desc);
+
+  const btn = document.createElement('button');
+  btn.textContent = '2000 积分购买';
+  btn.style.cssText = 'margin-top:10px;padding:6px 18px;background:#f5c542;border:none;border-radius:6px;cursor:pointer;font-weight:bold;';
+  btn.onclick = function(){
+    if (score < 2000){ alert('积分不足！'); return; }
+    score -= 2000;
+    scoreBoost = 5;
+    offer.remove();
+    renderShop();
+  };
+  offer.appendChild(btn);
+
+  container.insertBefore(offer, container.firstChild);
+}
+
 function endGame(won){
   if (gameOver) return;
   gameOver = true;
@@ -1676,7 +1774,7 @@ function endGame(won){
   const buffLayout = document.getElementById('buffLayout');
   const buffContainer = document.getElementById('buffContainer');
   const nextBtn = document.getElementById('nextRoundBtn');
-const shopContainer = document.getElementById('shopContainer');
+  const shopContainer = document.getElementById('shopContainer');
   const btn = document.getElementById('resultBtn');
 
   buffLayout.innerHTML = '';
@@ -1695,6 +1793,7 @@ if (won){
     }
 
     buildBuffPanel(buffLayout, updateNextBtn);
+    maybeOfferScoreBoost(buffContainer);
 
     function updateNextBtn(){
       if (pendingBuffs.length > 0) nextBtn.className = 'nextBtn enabled';
@@ -1711,7 +1810,7 @@ if (won){
 }
 /* ==================== 强化面板 ==================== */
 function buildBuffPanel(buffLayout, updateNextBtn){
-selectedRoles.forEach(function(rk){
+  selectedRoles.forEach(function(rk){
     const t = PLANT_TEMPLATES[rk];
     const col = document.createElement('div');
     col.className = 'buff-col';
@@ -1744,7 +1843,7 @@ selectedRoles.forEach(function(rk){
           if (selectedBtn){
             selectedBtn.style.background = '#3a7bd5';
             selectedBtn.style.color = '#fff';
-}
+          }
           selectedBtn = b;
           b.style.background = '#f5c542';
           b.style.color = '#222';
@@ -1775,7 +1874,7 @@ const SHOP_ITEMS = [
 
 function renderShop(){
   const box = document.getElementById('shopLayout');
-document.getElementById('shopScore').textContent = score;
+  document.getElementById('shopScore').textContent = score;
   box.innerHTML = '';
 
   function addBtn(label, bg, owned, onClick){
@@ -1811,7 +1910,7 @@ document.getElementById('shopScore').textContent = score;
   /* 机枪本色 → 任何超级机枪 */
   if (hasAnySuper()){
     if (spBuffs.gunEssence >= 10) addBtn('机枪本色 10/10', null, true, null);
-else addBtn('机枪本色 ' + spBuffs.gunEssence + '/10 (500)', '#a050a0', false, function(){
+    else addBtn('机枪本色 ' + spBuffs.gunEssence + '/10 (500)', '#a050a0', false, function(){
       if (score < 500){ alert('积分不足！'); return; }
       score -= 500; spBuffs.gunEssence++; renderShop();
     });
@@ -1837,7 +1936,7 @@ else addBtn('机枪本色 ' + spBuffs.gunEssence + '/10 (500)', '#a050a0', false
     if (spBuffs.boomRoar >= 4) addBtn('爆炸轰鸣 4/4', null, true, null);
     else addBtn('爆炸轰鸣 ' + spBuffs.boomRoar + '/4 (15000)', '#7030a0', false, function(){
       if (score < 15000){ alert('积分不足！'); return; }
-score -= 15000; spBuffs.boomRoar++; renderShop();
+      score -= 15000; spBuffs.boomRoar++; renderShop();
     });
   }
 
@@ -1851,7 +1950,7 @@ score -= 15000; spBuffs.boomRoar++; renderShop();
   }
 
   /* 大哥荣耀 → 超级机枪射手 */
-  if (hasRole('super')){
+  if (hasRole('super') || hasRole('blaze_super')){
     if (spBuffs.brotherGlory) addBtn('大哥荣耀', null, true, null);
     else addBtn('大哥荣耀 (25000)', '#c08000', false, function(){
       if (score < 25000){ alert('积分不足！'); return; }
@@ -1868,7 +1967,7 @@ score -= 15000; spBuffs.boomRoar++; renderShop();
     });
 
     if (spBuffs.goldShine) addBtn('金光闪闪', null, true, null);
-else addBtn('金光闪闪 (20000)', '#c09020', false, function(){
+    else addBtn('金光闪闪 (20000)', '#c09020', false, function(){
       if (score < 20000){ alert('积分不足！'); return; }
       score -= 20000; spBuffs.goldShine = true; renderShop();
     });
@@ -1895,7 +1994,7 @@ else addBtn('金光闪闪 (20000)', '#c09020', false, function(){
     else addBtn('金蛋·无尽贪婪 (15000)', '#5050c0', false, function(){
       if (score < 15000){ alert('积分不足！'); return; }
       score -= 15000; spBuffs.yaoGreed = true; renderShop();
-});
+    });
 
     if (spBuffs.yaoRuin) addBtn('金蛋·万劫不复', null, true, null);
     else addBtn('金蛋·万劫不复 (15000)', '#5050c0', false, function(){
@@ -1928,7 +2027,7 @@ function drawHPBar(x, y, w, h, ratio, color){
 ctx.fillRect(x - w/2, y, w * ratio, h);
   ctx.strokeStyle = '#000';
   ctx.lineWidth = 1;
-ctx.strokeRect(x - w/2, y, w, h);
+  ctx.strokeRect(x - w/2, y, w, h);
 }
 
 function render(){
@@ -1964,7 +2063,7 @@ ctx.textAlign = 'left';
   }
 
   /* ---- 黑洞：黄底 + 中间半黑，不旋转 ---- */
-for (let i = 0; i < blackholes.length; i++){
+  for (let i = 0; i < blackholes.length; i++){
     const bh = blackholes[i];
 
     /* 外圈：黄色 */
@@ -2004,7 +2103,7 @@ for (let i = 0; i < blackholes.length; i++){
     ctx.arc(bh.x, bh.y, bh.r, 0, Math.PI*2);
     ctx.strokeStyle = '#ffe680';
     ctx.lineWidth = 3;
-ctx.stroke();
+    ctx.stroke();
   }
 
 
@@ -2039,7 +2138,7 @@ if (e.type === 'circle'){
     ctx.arc(b.x, b.y, r, 0, Math.PI*2);
     if (b.type.indexOf('fire') >= 0) ctx.fillStyle = '#ff6020';
     else if (b.type.indexOf('ice') >= 0) ctx.fillStyle = '#60a0ff';
-else if (b.type.indexOf('charm') >= 0) ctx.fillStyle = '#ff90d0';
+    else if (b.type.indexOf('charm') >= 0) ctx.fillStyle = '#ff90d0';
     else if (b.type.indexOf('blaze') >= 0) ctx.fillStyle = '#ff4500';
 else if (b.type.indexOf('poison') >= 0) ctx.fillStyle = '#80ff80';
     else if (b.type === 'sun') ctx.fillStyle = '#ffdd44';
@@ -2070,7 +2169,7 @@ else if (b.type.indexOf('poison') >= 0) ctx.fillStyle = '#80ff80';
       ctx.strokeStyle = '#8080ff';
       ctx.lineWidth = 3;
       ctx.stroke();
-}
+    }
 
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
@@ -2109,7 +2208,7 @@ ctx.lineWidth = 2.5;
 
     let border = z.glow;
     if (z.fireTimer > 0) border = '#ff6020';
-if (z.blazeTimer > 0) border = '#ff0000';
+    if (z.blazeTimer > 0) border = '#ff0000';
     if (ghost) border = '#ddd';
     ctx.strokeStyle = border;
     ctx.lineWidth = (z.fireTimer > 0 || z.blazeTimer > 0) ? 4 : 3.5;
@@ -2138,7 +2237,7 @@ ctx.stroke();
     /* 三层血条：只显示当前层 */
     if (settings.showHpBar && !z.isCharmed){
       let drawn = false;
-for (let k = 0; k < z.layers.length; k++){
+      for (let k = 0; k < z.layers.length; k++){
         const L = z.layers[k];
         if (L.hp > 0){
           drawHPBar(z.x, z.y - z.r - 14, 80, 6, L.hp / L.max, L.color);
@@ -2168,7 +2267,7 @@ drawn = true;
     ctx.fillRect(bx, by, bw, bh);
     ctx.fillStyle = '#ff90d0';
     ctx.fillRect(bx, by, bw * (totalCur / Math.max(1, totalMax)), bh);
-ctx.strokeStyle = '#fff';
+    ctx.strokeStyle = '#fff';
     ctx.lineWidth = 2;
     ctx.strokeRect(bx, by, bw, bh);
     ctx.fillStyle = '#fff';
@@ -2199,7 +2298,7 @@ ctx.font = 'bold 12px sans-serif';
         ctx.stroke();
       }
     } else {
-ctx.beginPath();
+      ctx.beginPath();
       ctx.arc(cx - r*0.18, cy, r*0.62, 0, Math.PI*2);
       ctx.fillStyle = 'rgba(0,0,0,0.85)';
       ctx.fill();
@@ -2231,7 +2330,7 @@ ctx.beginPath();
   const px = PAD + 8, py = PAD + 8, pw = PANEL_W;
   const ph = Math.min(H - (PAD+8)*2, 470);
   ctx.fillStyle = 'rgba(0,0,0,0.75)';
-ctx.fillRect(px, py, pw, ph);
+  ctx.fillRect(px, py, pw, ph);
   ctx.strokeStyle = '#555';
 ctx.strokeRect(px, py, pw, ph);
 
@@ -2265,7 +2364,7 @@ ctx.strokeRect(px, py, pw, ph);
     if (p.shield > 0){
       ctx.fillStyle = '#8080ff';
       ctx.fillText('护盾: ' + Math.ceil(p.shield), px + 8, ly);
-ly += 14;
+      ly += 14;
 }
     if (p.isSunGod && sunOrbLife > 0){
       ctx.fillStyle = '#ffdd44';
@@ -2293,7 +2392,7 @@ ly += 14;
     if (getBuff(p.key, 'hp') > 0){ ctx.fillText('生命+' + getBuff(p.key,'hp')*40 + '%', px + 8, ly); ly += 12; }
 
     ly += 8;
-}
+  }
 
   /* ---- 右侧僵尸面板 ---- */
   const zw = PANEL_W, zx = W - PAD - 8 - zw, zy = PAD + 8;
