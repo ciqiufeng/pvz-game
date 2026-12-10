@@ -1,4 +1,16 @@
 /* ==================== 基础环境 ==================== */
+/* 旧版 html 兼容：html 里还没有的元素返回空壳，避免整脚本中断 */
+(function(){
+  const realGet = document.getElementById.bind(document);
+  const stub = function(){ return {
+    style:{}, classList:{add(){},remove(){},toggle(){},contains(){return false}},
+    addEventListener(){}, removeEventListener(){},
+    textContent:'', innerHTML:'', value:'', checked:false,
+    focus(){}, select(){}, setSelectionRange(){}, remove(){},
+    appendChild(){}, removeChild(){}, querySelector(){return null}, querySelectorAll(){return []}
+  }; };
+  document.getElementById = function(id){ const el = realGet(id); return el || stub(); };
+})();
 const cv = document.getElementById('game');
 const ctx = cv.getContext('2d');
 let W, H;
@@ -408,6 +420,7 @@ function codexItemHtml(it){
 let codexTab = 0;
 
 function openCodex(){
+  if (!document.querySelector('#codexScreen')) return;
   const tabs = document.getElementById('codexTabs');
   const body = document.getElementById('codexBody');
   if (!tabs || !body){ alert('图鉴容器不存在，检查 index.html 是否加了 codexScreen'); return; }
@@ -861,6 +874,8 @@ function applySaveState(st){
 
 /* ---- 存档弹窗 ---- */
 function openSaveModal(){
+  /* 旧版 html 没有存档弹窗：直接回菜单，不卡住 */
+  if (!document.querySelector('#saveModal')){ forceExitToMenu(); return; }
   document.getElementById('saveTitle').textContent = '是否保存本局存档？';
   document.getElementById('saveAsk').style.display = 'block';
   document.getElementById('saveResult').style.display = 'none';
@@ -897,6 +912,7 @@ function closeSaveModal(){ document.getElementById('saveModal').style.display = 
 
 /* ---- 导入弹窗 ---- */
 function openImport(){
+  if (!document.querySelector('#importModal')) return;
   document.getElementById('importCode').value = '';
   document.getElementById('importModal').style.display = 'flex';
 }
