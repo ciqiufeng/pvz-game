@@ -7,7 +7,8 @@ window.addEventListener('resize', resize);
 resize();
 
 const PAD = 10;
-const PANEL_W = Math.min(165, W * 0.22);
+/* 左右上角数值面板宽度：字放大 50% 后要更宽才装得下 */
+function panelW(){ return Math.min(240, W * 0.42); }
 const PLANT_R = 22, DEF_R = 32, ZOMBIE_R = 32, BULLET_R = 7;
 const ZOMBIE_SPEED = 0.05, BULLET_SPEED = 0.6, BITE_INTERVAL = 1000, MIN_ATTACK_GAP = 50;
 const SUN_CAP = 15000;
@@ -403,19 +404,58 @@ function codexItemHtml(it){
   return h;
 }
 
+/* ==================== 图鉴（全屏独立页 + 顶部滑动分类） ==================== */
+let codexTab = 0;
+
 function openCodex(){
-  const box = document.getElementById('codexList');
-  if (!box){ alert('图鉴容器不存在，检查 index.html 是否加了 codexPanel'); return; }
-  let html = '';
+  const tabs = document.getElementById('codexTabs');
+  const body = document.getElementById('codexBody');
+  if (!tabs || !body){ alert('图鉴容器不存在，检查 index.html 是否加了 codexScreen'); return; }
+
+  tabs.innerHTML = '';
   for (let i = 0; i < CODEX.length; i++){
-    const sec = CODEX[i];
-    html += '<details class="codex-sec"' + (i === 0 ? ' open' : '') + '>';
-    html += '<summary class="codex-cat">' + sec.cat + '<span class="codex-count">' + sec.items.length + ' 条</span></summary>';
-    for (let j = 0; j < sec.items.length; j++) html += codexItemHtml(sec.items[j]);
-    html += '</details>';
+    const b = document.createElement('button');
+    b.className = 'codex-tab';
+    b.textContent = CODEX[i].cat;
+    b.setAttribute('data-i', i);
+    b.onclick = function(){ codexTab = i; renderCodex(); };
+    tabs.appendChild(b);
   }
-  box.innerHTML = html;
-  togglePanel('codexPanel');
+
+  document.getElementById('codexScreen').classList.add('show');
+  paused = true;              /* 打开图鉴 = 游戏暂停 */
+  renderCodex();
+}
+
+function renderCodex(){
+  const tabs = document.getElementById('codexTabs');
+  const body = document.getElementById('codexBody');
+  if (!tabs || !body) return;
+  if (codexTab < 0 || codexTab >= CODEX.length) codexTab = 0;
+
+  const btns = tabs.querySelectorAll('.codex-tab');
+  for (let i = 0; i < btns.length; i++){
+    if (i === codexTab) btns[i].classList.add('active');
+    else btns[i].classList.remove('active');
+  }
+
+  /* 只显示当前分类，不做全部展开 */
+  const sec = CODEX[codexTab];
+  let html = '';
+  for (let j = 0; j < sec.items.length; j++) html += codexItemHtml(sec.items[j]);
+  body.innerHTML = html;
+  body.scrollTop = 0;
+
+  /* 让当前分类按钮滚到可见位置 */
+  if (btns[codexTab] && btns[codexTab].scrollIntoView){
+    try { btns[codexTab].scrollIntoView({ block:'nearest', inline:'center' }); } catch (e){}
+  }
+}
+
+function closeCodex(){
+  document.getElementById('codexScreen').classList.remove('show');
+  paused = false;
+  lastTime = performance.now();
 }
 function fmt(n){
   if (n >= 1e8) return (n/1e8).toFixed(2) + '亿';
@@ -467,6 +507,12 @@ giant_red:      { name:'红眼巨人', color:'#a02020', glow:'#ff6060', hp:60000
 /* ==================== 全局状态 ==================== */
 let plants = [], zombies = [], bullets = [], effects = [], blackholes = [], poisons = [];
 let gameOver = false, lastTime = 0, round = 1;
+/* 暂停（图鉴打开时） / 训练模式 / 是否有一局正在进行（决定退出时要不要问存档） */
+let paused = false;
+let trainingMode = false;
+let runActive = false;
+/* 训练模式统计：只算原始 DPS，不吃任何词条 */
+let trainStats = { elapsed: 0, last: 0 };
 let selectedRoles = [];
 let buffs = {};
 let pendingBuffs = [];
@@ -508,11 +554,15 @@ function hpMult(k){ return 1 + 0.4 * getBuff(k, 'hp'); }
 function sameGrid(a, b){ return Math.abs(a.x - b.x) < 62 && Math.abs(a.y - b.y) < 62; }
 
 /* ==================== 选人流程 ==================== */
-function showRoleSelect(){
+function showRoleSelect(isTraining){
+  trainingMode = !!isTraining;
   document.getElementById('sideSelect').style.display = 'none';
   document.getElementById('roleSelect').style.display = 'block';
+  document.getElementById('roleTitle').textContent = trainingMode ? '训练模式' : '植物方';
   const hard = document.getElementById('hardModeCheckbox').checked;
-  document.getElementById('roleDesc').textContent = hard ? '困难模式最多选择 3 个植物' : '最多选择 2 个植物';
+  document.getElementById('roleDesc').textContent = trainingMode
+    ? '打木桩测原始 DPS：不选词条、不存档，最多 3 个植物'
+    : (hard ? '困难模式最多选择 3 个植物' : '最多选择 2 个植物');
   document.getElementById('startBtn').style.display = 'none';
   selectedRoles = [];
   const box = document.getElementById('roleChoices');
@@ -529,7 +579,7 @@ const t = PLANT_TEMPLATES[k];
 }
 /* ==================== 选人流程（续） ==================== */
 function toggleRole(k, d){
-  const max = document.getElementById('hardModeCheckbox').checked ? 3 : 2;
+  const max = trainingMode ? 3 : (document.getElementById('hardModeCheckbox').checked ? 3 : 2);
   if (selectedRoles.includes(k)){
     selectedRoles = selectedRoles.filter(function(x){ return x !== k; });
     d.classList.remove('selected');
@@ -540,22 +590,43 @@ function toggleRole(k, d){
   }
   document.getElementById('startBtn').style.display = selectedRoles.length ? 'inline-block' : 'none';
 }
-function confirmRoleSelect(){ startGame(selectedRoles.slice()); }
+function confirmRoleSelect(){
+  if (selectedRoles.length === 0) return;
+  if (trainingMode) startTraining(selectedRoles.slice());
+  else startGame(selectedRoles.slice());
+}
 function backToSide(){
+  trainingMode = false;
   document.getElementById('sideSelect').style.display = 'block';
   document.getElementById('roleSelect').style.display = 'none';
 }
-function restartToMenu(){
+
+/* 退出游戏：先问要不要存档（训练模式不问） */
+function askExit(){
+  if (runActive && !trainingMode){ openSaveModal(); return; }
+  forceExitToMenu();
+}
+function forceExitToMenu(){
+  runActive = false;
+  trainingMode = false;
+  paused = false;
+  gameOver = true;
   document.getElementById('settingsPanel').style.display = 'none';
   document.getElementById('result').style.display = 'none';
   document.getElementById('statsPopup').style.display = 'none';
-  gameOver = true;
+  document.getElementById('trainHud').style.display = 'none';
+  document.getElementById('saveModal').style.display = 'none';
+  document.getElementById('importModal').style.display = 'none';
   document.getElementById('startScreen').style.display = 'flex';
   backToSide();
 }
-function startGame(roles){
-  isHardMode = document.getElementById('hardModeCheckbox').checked;
-  selectedRoles = roles;
+/* 兼容旧引用 */
+function restartToMenu(){ askExit(); }
+
+/* 重置一局的全部状态（开局 / 导入存档 / 训练模式共用） */
+function resetRunState(roles, hard){
+  isHardMode = !!hard;
+  selectedRoles = roles.slice();
   round = 1;
   score = 2000;
   sun = 2000;
@@ -567,7 +638,7 @@ function startGame(roles){
   hasSunCreate = false;
   hasGold = false;
   shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0 };
-boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosive:false, scythe:false };
+  boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosive:false, scythe:false };
   spBuffs = {
     gunEssence: 0, coldSnap: 0, boomRoar: 0,
     humanSun: false, goldShine: false, absoluteZero: false,
@@ -580,11 +651,268 @@ boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosive:f
   buffs = {};
   roles.forEach(function(r){ buffs[r] = { speed:0, power:0, hp:0, ult:0, boom:0, freezeLv:0 }; });
   pendingBuffs = [];
+  damageStats = {};
+  totalDamage = 0;
+  trainStats = { elapsed:0, last:0 };
+}
+
+function startGame(roles){
+  resetRunState(roles, document.getElementById('hardModeCheckbox').checked);
+  trainingMode = false;
+  document.getElementById('trainHud').style.display = 'none';
 document.getElementById('startScreen').style.display = 'none';
   initRound();
+  runActive = true;
+  paused = false;
   lastTime = performance.now();
   requestAnimationFrame(loop);
 }
+/* ==================== 训练模式（木桩测原始 DPS） ==================== */
+const TRAIN_HP = 1e9;        /* 木桩 10 亿血 */
+const TRAIN_REGEN = 1e8;     /* 每秒回 1 亿 */
+
+function startTraining(roles){
+  resetRunState(roles, false);   /* 训练模式不吃任何词条，强化全 0 */
+  trainingMode = true;
+  document.getElementById('startScreen').style.display = 'none';
+  initTraining();
+  runActive = true;
+  paused = false;
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+}
+
+function initTraining(){
+  const a = arena();
+  bullets = []; effects = []; blackholes = []; poisons = [];
+  plants = []; zombies = [];
+  damageStats = {}; totalDamage = 0;
+  trainStats = { elapsed:0, last:0 };
+  gameOver = false;
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('statsPopup').style.display = 'none';
+
+  const cx = a.x + a.w * 0.62, cy = a.y + a.h / 2;
+
+  /* 木桩僵尸：10 亿血、每秒回 1 亿，站场地正中 */
+  const dummy = makeZombieObj('wallnut', cx, cy);
+  dummy.key = 'dummy';
+  dummy.name = '木桩僵尸';
+  dummy.color = '#7a5230';
+  dummy.glow = '#ffdd88';
+  dummy.r = Math.max(34, Math.min(50, a.w * 0.07));
+  dummy.hp = TRAIN_HP;
+  dummy.maxHp = TRAIN_HP;
+  dummy.layers = [];
+  dummy.isDummy = true;
+  dummy.regenPerSec = TRAIN_REGEN;
+  dummy.vx = 0;
+  zombies.push(dummy);
+
+  /* 植物贴桩站位：紧贴木桩左侧，纵向排开 */
+  const n = selectedRoles.length;
+  const gap = 68;
+  selectedRoles.forEach(function(k, i){
+    /* 站木桩左下，避开左上角数值面板，看得见自己打的输出 */
+    const p = makePlantObj(k, cx - 150 + (i % 2) * 34, cy + 100 + (i - (n - 1) / 2) * gap);
+    p.baseY = p.y;
+    plants.push(p);
+    damageStats[p.name] = 0;
+    if (p.isSunGod)  sunOrbLife  = 15000;
+    if (p.isMoonGod) moonOrbLife = 15000;
+  });
+
+  document.getElementById('trainHud').style.display = 'block';
+  updateTrainHud();
+}
+
+function quitTraining(){
+  forceExitToMenu();
+}
+
+function updateTrainHud(){
+  const secs = Math.max(0.1, trainStats.elapsed / 1000);
+  const dps = totalDamage / secs;
+  document.getElementById('trainDps').textContent = fmt(dps);
+  document.getElementById('trainLast').textContent = fmt(trainStats.last);
+  document.getElementById('trainTotal').textContent = fmt(totalDamage);
+}
+
+/* ==================== 存档码（手动导出 / 导入） ==================== */
+const SAVE_VER = 1;
+
+function buildSaveState(){
+  return {
+    v: SAVE_VER,
+    r: round,
+    sc: score,
+    su: Math.floor(sun),
+    hd: isHardMode ? 1 : 0,
+    ro: selectedRoles.slice(),
+    bf: buffs,
+    sb: shopBuffs,
+    bo: boughtOnce,
+    sp: spBuffs,
+    bt: scoreBoost,
+    ga: godAvailable ? 1 : 0,
+    fl: [hasGod ? 1 : 0, hasForce ? 1 : 0, hasZero ? 1 : 0, hasSunCreate ? 1 : 0, hasGold ? 1 : 0],
+    ob: [Math.round(sunOrbLife), Math.round(moonOrbLife)]
+  };
+}
+
+function encodeSave(st){
+  const json = JSON.stringify(st);
+  return 'PZ' + SAVE_VER + '-' + btoa(unescape(encodeURIComponent(json)));
+}
+
+function decodeSave(code){
+  code = String(code || '').replace(/\s+/g, '');
+  if (!code) return null;
+  let ver = SAVE_VER, body = code;
+  const m = code.match(/^PZ(\d+)-/i);
+  if (m){ ver = parseInt(m[1], 10); body = code.slice(m[0].length); }
+  let st = null;
+  try { st = JSON.parse(decodeURIComponent(escape(atob(body)))); } catch (e){ return null; }
+  if (!st || typeof st !== 'object') return null;
+  return migrateSave(st, ver);
+}
+
+/* 旧版本码逐级补齐：缺的字段用默认值，不让整档作废 */
+function migrateSave(st, ver){
+  function num(v, d){ return (typeof v === 'number' && isFinite(v)) ? v : d; }
+  const out = {
+    v: SAVE_VER,
+    r: Math.max(1, Math.floor(num(st.r, 1))),
+    sc: Math.max(0, Math.floor(num(st.sc, 2000))),
+    su: Math.max(0, Math.floor(num(st.su, 2000))),
+    hd: st.hd ? 1 : 0,
+    ro: Array.isArray(st.ro) ? st.ro.filter(function(k){ return !!PLANT_TEMPLATES[k]; }) : [],
+    bf: (st.bf && typeof st.bf === 'object') ? st.bf : {},
+    sb: (st.sb && typeof st.sb === 'object') ? st.sb : {},
+    bo: (st.bo && typeof st.bo === 'object') ? st.bo : {},
+    sp: (st.sp && typeof st.sp === 'object') ? st.sp : {},
+    bt: num(st.bt, 0),
+    ga: st.ga ? 1 : 0,
+    fl: Array.isArray(st.fl) ? st.fl : [0, 0, 0, 0, 0],
+    ob: Array.isArray(st.ob) ? st.ob : [0, 0]
+  };
+  return out;
+}
+
+function applySaveState(st){
+  if (!st || !Array.isArray(st.ro) || st.ro.length === 0){
+    alert('存档码里没有可用的植物数据（可能不是本游戏的存档），已退回开始界面。');
+    forceExitToMenu();
+    return;
+  }
+  resetRunState(st.ro, !!st.hd);
+  round = Math.max(1, st.r);
+  score = st.sc;
+  sun = st.su;
+  scoreBoost = st.bt;
+
+  /* 强化等级 */
+  Object.keys(buffs).forEach(function(r){
+    const b = st.bf[r] || {};
+    buffs[r] = {
+      speed: Math.max(0, Math.floor(b.speed || 0)),
+      power: Math.max(0, Math.floor(b.power || 0)),
+      hp: Math.max(0, Math.floor(b.hp || 0)),
+      ult: Math.max(0, Math.floor(b.ult || 0)),
+      boom: Math.max(0, Math.floor(b.boom || 0)),
+      freezeLv: Math.max(0, Math.floor(b.freezeLv || 0))
+    };
+  });
+
+  /* 商店词条 */
+  Object.keys(shopBuffs).forEach(function(k){
+    shopBuffs[k] = Math.max(0, Math.floor(st.sb[k] || 0));
+  });
+  Object.keys(boughtOnce).forEach(function(k){
+    boughtOnce[k] = !!st.bo[k];
+  });
+  Object.keys(spBuffs).forEach(function(k){
+    if (typeof spBuffs[k] === 'boolean') spBuffs[k] = !!st.sp[k];
+    else spBuffs[k] = Math.max(0, Math.floor(st.sp[k] || 0));
+  });
+
+  /* 一次性机制标记 */
+  godAvailable = !!st.ga;
+  hasGod = !!st.fl[0];
+  hasForce = !!st.fl[1];
+  hasZero = !!st.fl[2];
+  hasSunCreate = !!st.fl[3];
+  hasGold = !!st.fl[4];
+  sunOrbLife = Math.max(0, st.ob[0] || 0);
+  moonOrbLife = Math.max(0, st.ob[1] || 0);
+
+  document.getElementById('hardModeCheckbox').checked = isHardMode;
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('trainHud').style.display = 'none';
+  trainingMode = false;
+
+  /* 存档记录的是「阵容 + 强化 + 积分 + 阳光 + 回合」，导入后从该回合重新开打 */
+  initRound();
+  runActive = true;
+  paused = false;
+  lastTime = performance.now();
+  requestAnimationFrame(loop);
+}
+
+/* ---- 存档弹窗 ---- */
+function openSaveModal(){
+  document.getElementById('saveTitle').textContent = '是否保存本局存档？';
+  document.getElementById('saveAsk').style.display = 'block';
+  document.getElementById('saveResult').style.display = 'none';
+  document.getElementById('saveModal').style.display = 'flex';
+}
+function doSaveCode(){
+  const code = encodeSave(buildSaveState());
+  document.getElementById('saveCode').value = code;
+  document.getElementById('saveTitle').textContent = '存档码已生成';
+  document.getElementById('saveAsk').style.display = 'none';
+  document.getElementById('saveResult').style.display = 'block';
+}
+function copySaveCode(){
+  const ta = document.getElementById('saveCode');
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, ta.value.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e){ ok = false; }
+  if (ok){ alert('已复制到剪贴板。'); return; }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(ta.value).then(function(){
+      alert('已复制到剪贴板。');
+    }, function(){
+      alert('手机不允许自动复制，请长按文本框全选后手动复制。');
+    });
+    return;
+  }
+  alert('手机不允许自动复制，请长按文本框全选后手动复制。');
+}
+function exitAfterSave(){ forceExitToMenu(); }
+function exitWithoutSave(){ forceExitToMenu(); }
+function closeSaveModal(){ document.getElementById('saveModal').style.display = 'none'; }
+
+/* ---- 导入弹窗 ---- */
+function openImport(){
+  document.getElementById('importCode').value = '';
+  document.getElementById('importModal').style.display = 'flex';
+}
+function closeImport(){ document.getElementById('importModal').style.display = 'none'; }
+function doImportCode(){
+  const raw = document.getElementById('importCode').value;
+  if (!raw || !raw.trim()){ alert('请先粘贴存档码。'); return; }
+  const st = decodeSave(raw);
+  if (!st){
+    alert('存档码无效或复制不完整，请重新复制整串再试。');
+    return;
+  }
+  closeImport();
+  applySaveState(st);
+}
+
 function tryNextRound(){
   if (pendingBuffs.length === 0){
     alert('至少选择一个强化！');
@@ -948,7 +1276,20 @@ const isAsh = !!opt.ash;
     });
   }
 
-  if (z.hp <= 0 && !z.dead) killZombie(z);
+  if (z.hp <= 0 && !z.dead){
+    if (z.isDummy){
+      /* 木桩被打空血：立刻重置满血，继续测 */
+      z.hp = z.maxHp;
+      effects.push({ type:'text', x:z.x, y:z.y-z.r-16, text:'木桩重置', life:1200, maxLife:1200, color:'#ffdd44' });
+    } else {
+      killZombie(z);
+    }
+  }
+
+  if (z.isDummy){
+    trainStats.last = dmg;
+    if (damageStats[src] === undefined) totalDamage += dmg;
+  }
   return dmg;
 }
 
@@ -1699,6 +2040,12 @@ function updateZombies(dt){
     const z = zombies[i];
     if (z.dead) continue;
 
+    /* 训练模式木桩：原地不动、不咬人，每秒回 1 亿血 */
+    if (z.isDummy){
+      z.hp = Math.min(z.maxHp, z.hp + z.regenPerSec * dt / 1000);
+      continue;
+    }
+
     /* ---- 状态计时 ---- */
     if (z.freezeTimer > 0){
       z.freezeTimer -= dt;
@@ -1953,11 +2300,16 @@ function convertPlantToZombie(p){
 
 /* ==================== 主循环 ==================== */
 function loop(now){
-  if (gameOver){ render(); requestAnimationFrame(loop); return; }
-
-  const dt = Math.min(now - lastTime, 50);
+  const rawDt = now - lastTime;
   lastTime = now;
+
+  /* 暂停中（图鉴全屏打开）或已结束：只重绘，不推进逻辑 */
+  if (gameOver || paused){ render(); requestAnimationFrame(loop); return; }
+
+  const dt = Math.min(rawDt, 50);
   const a = arena();
+
+  if (trainingMode) trainStats.elapsed += dt;
 
   applyAuras();
 
@@ -2101,16 +2453,18 @@ if (timerMoon >= 1000){
     if (z.ashFreeze <= 0) z.ashGrey = false;
   }
 
-  /* ---------- 胜负判定 ---------- */
-  const allPlantsDead = plants.every(function(p){ return p.hp <= 0; });
-  const allZombiesDead = zombies.filter(function(z){ return !z.isCharmed; })
-                                 .every(function(z){ return z.dead; });
-if (allPlantsDead){
-    endGame(false);
-  } else if (allZombiesDead && zombies.filter(function(z){ return !z.isCharmed; }).length > 0){
-    endGame(true);
-  } else if (allZombiesDead && chosenEmptySafe()){
-    endGame(true);
+  /* ---------- 胜负判定（训练模式不判胜负） ---------- */
+  if (!trainingMode){
+    const allPlantsDead = plants.every(function(p){ return p.hp <= 0; });
+    const allZombiesDead = zombies.filter(function(z){ return !z.isCharmed; })
+                                   .every(function(z){ return z.dead; });
+    if (allPlantsDead){
+      endGame(false);
+    } else if (allZombiesDead && zombies.filter(function(z){ return !z.isCharmed; }).length > 0){
+      endGame(true);
+    } else if (allZombiesDead && chosenEmptySafe()){
+      endGame(true);
+    }
   }
 
   /* 清掉已经死亡的僵尸，避免尸体一直堆在内存里、越玩越卡 */
@@ -2164,7 +2518,9 @@ function endGame(won){
   if (gameOver) return;
   gameOver = true;
 
-  document.getElementById('resultText').textContent = won ? '植物获胜！（你赢了）' : '僵尸获胜！（你输了）';
+  document.getElementById('resultText').innerHTML = won
+    ? '植物获胜！<span style="display:block;font-size:22px;color:#bbb;margin-top:8px">你赢了</span>'
+    : '僵尸获胜！<span style="display:block;font-size:22px;color:#bbb;margin-top:8px">你输了</span>';
 
   const buffLayout = document.getElementById('buffLayout');
   const buffContainer = document.getElementById('buffContainer');
@@ -2716,106 +3072,114 @@ ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'left';
   }
 
-  const iconBaseY = H - 70;
+  const iconBaseY = trainingMode ? H - 260 : H - 70;
   if (sunOrbLife > 0)  drawOrbIcon(W/2 - 70, iconBaseY, 22, true,  sunOrbLife);
   if (moonOrbLife > 0) drawOrbIcon(W/2 + 70, iconBaseY, 22, false, moonOrbLife);
 
 
-  /* ---- 左侧面板 ---- */
-  const px = PAD + 8, py = PAD + 8, pw = PANEL_W;
-  const ph = Math.min(H - (PAD+8)*2, 470);
-  ctx.fillStyle = 'rgba(0,0,0,0.75)';
-  ctx.fillRect(px, py, pw, ph);
-  ctx.strokeStyle = '#555';
-ctx.strokeRect(px, py, pw, ph);
+  /* ---- 左侧面板（游玩数值，字号放大 50%：21 / 18 / 16） ---- */
+  /* 面板从顶栏下方开始，避免大号按钮盖住数值 */
+  const PANEL_TOP = 92;
+  const px = PAD + 8, py = PANEL_TOP, pw = panelW();
+  const fL = 21, fM = 18, fS = 16;
+  const lhL = 28, lhM = 25, lhS = 22;
 
-  let ly = py + 20;
-  ctx.fillStyle = '#f5c542';
-  ctx.font = 'bold 14px sans-serif';
-  ctx.fillText('第 ' + round + ' 回合', px + 8, ly);
-  ly += 18;
-  ctx.fillStyle = '#88ff88';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillText('积分: ' + score + ' | 阳光: ' + Math.floor(sun), px + 8, ly);
-  ly += 20;
+  /* 先把要画的行收集起来，再按行数算面板高度，字变大也不会溢出框外 */
+  const lines = [];
+  lines.push({ t: trainingMode ? '训练模式' : ('第 ' + round + ' 回合'), f:'bold ' + fL + 'px sans-serif', c:'#f5c542', h:lhL });
+  if (trainingMode){
+    lines.push({ t: '木桩 10 亿血', f:'bold ' + fM + 'px sans-serif', c:'#88ff88', h:lhM });
+    lines.push({ t: '每秒回 1 亿', f: fS + 'px sans-serif', c:'#88ff88', h:lhS });
+  } else {
+    lines.push({ t: '积分: ' + score, f:'bold ' + fM + 'px sans-serif', c:'#88ff88', h:lhM });
+    lines.push({ t: '阳光: ' + Math.floor(sun), f:'bold ' + fM + 'px sans-serif', c:'#88ff88', h:lhM });
+  }
 
   for (let i = 0; i < plants.length; i++){
     const p = plants[i];
     if (p.hp <= 0) continue;
-    ctx.fillStyle = p.glow;
-    ctx.font = 'bold 12px sans-serif';
-    ctx.fillText(p.name, px + 8, ly);
-    ly += 14;
-
-    ctx.fillStyle = '#ccc';
-    ctx.font = '11px sans-serif';
-    ctx.fillText('血量: ' + Math.ceil(p.hp) + '/' + Math.ceil(p.maxHp), px + 8, ly);
-    ly += 14;
-
+    lines.push({ t: p.name, f:'bold ' + fM + 'px sans-serif', c:p.glow, h:lhM });
+    lines.push({ t: '血量: ' + Math.ceil(p.hp) + '/' + Math.ceil(p.maxHp), f: fS + 'px sans-serif', c:'#ccc', h:lhS });
     if (p.damage > 0){
-      ctx.fillText('伤害: ' + p.damage.toFixed(0) + ' | 攻速: ' + (p.groupTime/1000).toFixed(1) + '秒/组', px + 8, ly);
-      ly += 14;
+      lines.push({ t: '伤害: ' + p.damage.toFixed(0), f: fS + 'px sans-serif', c:'#ccc', h:lhS });
+      lines.push({ t: '攻速: ' + (p.groupTime/1000).toFixed(1) + '秒/组', f: fS + 'px sans-serif', c:'#ccc', h:lhS });
     }
-    if (p.shield > 0){
-      ctx.fillStyle = '#8080ff';
-      ctx.fillText('护盾: ' + Math.ceil(p.shield), px + 8, ly);
-      ly += 14;
-}
-    if (p.isSunGod && sunOrbLife > 0){
-      ctx.fillStyle = '#ffdd44';
-      ctx.fillText('太阳: 1（剩 ' + (sunOrbLife/1000).toFixed(1) + 's）', px + 8, ly);
-      ly += 14;
-    }
-    if (p.isMoonGod && moonOrbLife > 0){
-      ctx.fillStyle = '#60a0ff';
-      ctx.fillText('月亮: 1（剩 ' + (moonOrbLife/1000).toFixed(1) + 's）', px + 8, ly);
-      ly += 14;
-    }
+    if (p.shield > 0) lines.push({ t: '护盾: ' + Math.ceil(p.shield), f: fS + 'px sans-serif', c:'#8080ff', h:lhS });
+    if (p.isSunGod && sunOrbLife > 0)
+      lines.push({ t: '太阳: 1（剩 ' + (sunOrbLife/1000).toFixed(1) + 's）', f: fS + 'px sans-serif', c:'#ffdd44', h:lhS });
+    if (p.isMoonGod && moonOrbLife > 0)
+      lines.push({ t: '月亮: 1（剩 ' + (moonOrbLife/1000).toFixed(1) + 's）', f: fS + 'px sans-serif', c:'#60a0ff', h:lhS });
+    if (p.isYaochen && p.holeState === 'cooling')
+      lines.push({ t: '开洞冷却: ' + (p.holeTimer/1000).toFixed(1) + 's', f: fS + 'px sans-serif', c:'#8888ff', h:lhS });
 
-    if (p.isYaochen && p.holeState === 'cooling'){
-      ctx.fillStyle = '#8888ff';
-      ctx.fillText('开洞冷却: ' + (p.holeTimer/1000).toFixed(1) + 's', px + 8, ly);
-      ly += 14;
-    }
-
-    ctx.fillStyle = '#88aaff';
-    if (getBuff(p.key, 'speed') > 0){ ctx.fillText('速度+' + getBuff(p.key,'speed')*30 + '%', px + 8, ly); ly += 12; }
+    if (getBuff(p.key, 'speed') > 0)
+      lines.push({ t: '速度+' + getBuff(p.key,'speed')*30 + '%', f: fS + 'px sans-serif', c:'#88aaff', h:lhS });
     if (getBuff(p.key, 'power') > 0){
       const m = p.key === 'cherry_super' ? 80 : 60;
-      ctx.fillText('力量+' + getBuff(p.key,'power')*m + '%', px + 8, ly); ly += 12;
+      lines.push({ t: '力量+' + getBuff(p.key,'power')*m + '%', f: fS + 'px sans-serif', c:'#88aaff', h:lhS });
     }
-    if (getBuff(p.key, 'hp') > 0){ ctx.fillText('生命+' + getBuff(p.key,'hp')*40 + '%', px + 8, ly); ly += 12; }
+    if (getBuff(p.key, 'hp') > 0)
+      lines.push({ t: '生命+' + getBuff(p.key,'hp')*40 + '%', f: fS + 'px sans-serif', c:'#88aaff', h:lhS });
 
-    ly += 8;
+    lines.push({ t:'', f: fS + 'px sans-serif', c:'#000', h:10 });
   }
 
-  /* ---- 右侧僵尸面板 ---- */
-  const zw = PANEL_W, zx = W - PAD - 8 - zw, zy = PAD + 8;
+  let need = 16;
+  for (let i = 0; i < lines.length; i++) need += lines[i].h;
+  need += 12;
+  const ph = Math.min(H - (PAD+8)*2, need);
+
+  ctx.fillStyle = 'rgba(0,0,0,0.78)';
+  ctx.fillRect(px, py, pw, ph);
+  ctx.strokeStyle = '#555';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(px, py, pw, ph);
+
+  let ly = py + 14;
+  for (let i = 0; i < lines.length; i++){
+    const L = lines[i];
+    ly += L.h;
+    if (!L.t) continue;
+    ctx.fillStyle = L.c;
+    ctx.font = L.f;
+    ctx.fillText(L.t, px + 10, ly);
+  }
+
+  /* ---- 右侧僵尸面板（字号放大 50%） ---- */
+  const zw = panelW(), zx = W - PAD - 8 - zw, zy = PANEL_TOP;
   const visibleZ = zombies.filter(function(z){ return !z.dead && !z.isCharmed; });
-  const zh = Math.max(150, 40 + visibleZ.length * 26);
-  ctx.fillStyle = 'rgba(0,0,0,0.75)';
+  const zh = Math.max(120, 52 + visibleZ.length * 34);
+  ctx.fillStyle = 'rgba(0,0,0,0.78)';
 ctx.fillRect(zx, zy, zw, zh);
   ctx.strokeStyle = '#555';
+  ctx.lineWidth = 1;
   ctx.strokeRect(zx, zy, zw, zh);
   ctx.fillStyle = '#b090c0';
-  ctx.font = 'bold 12px sans-serif';
-  ctx.fillText('敌方僵尸', zx + 8, zy + 18);
+  ctx.font = 'bold 21px sans-serif';
+  ctx.fillText('敌方僵尸', zx + 10, zy + 28);
 
-  let zly = zy + 38;
-  ctx.font = '11px sans-serif';
+  let zly = zy + 52;
   for (let i = 0; i < visibleZ.length; i++){
     const z = visibleZ[i];
     const total = z.hp + z.layers.reduce(function(s, L){ return s + L.hp; }, 0) + z.leaderArmor;
-    ctx.fillStyle = '#ccc';
-    ctx.fillText(z.name + ' ' + fmt(total), zx + 8, zly);
-    zly += 14;
+    ctx.fillStyle = z.isDummy ? '#ffdd88' : '#ccc';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText(z.name, zx + 10, zly);
+    zly += 24;
+    ctx.font = '16px sans-serif';
+    ctx.fillStyle = '#aaa';
+    ctx.fillText(fmt(total), zx + 10, zly);
+    zly += 22;
     if (z.freezeTimer > 0){
       ctx.fillStyle = '#60a0ff';
-      ctx.fillText('冰冻中', zx + 8, zly);
-      zly += 14;
+      ctx.fillText('冰冻中', zx + 10, zly);
+      zly += 22;
     }
-    zly += 4;
+    zly += 6;
   }
+
+  /* ---- 训练模式 HUD ---- */
+  if (trainingMode) updateTrainHud();
 
   /* ---- 伤害统计 ---- */
   document.getElementById('statsList').innerHTML = Object.keys(damageStats).map(function(k){
