@@ -20,12 +20,12 @@ resize();
 
 const PAD = 10;
 /* 左右上角数值面板宽度：字放大 50% 后要更宽才装得下 */
-function panelW(){ return Math.min(240, W * 0.42); }
+function panelW(){ return Math.min(280, W * 0.46); }
 const PLANT_R = 22, DEF_R = 32, ZOMBIE_R = 32, BULLET_R = 7;
 const ZOMBIE_SPEED = 0.05, BULLET_SPEED = 0.6, BITE_INTERVAL = 1000, MIN_ATTACK_GAP = 50;
 const SUN_CAP = 15000;
 
-let settings = { showDmgText:true, showHpBar:true, showDetails:false };
+let settings = { showDmgText:true, showHpBar:true, showDetails:true };
 function toggleSetting(k){ settings[k] = !settings[k]; }
 function togglePanel(id){
   const p = document.getElementById(id);
@@ -34,6 +34,70 @@ function togglePanel(id){
 function toggleStats(){
   const p = document.getElementById('statsPopup');
   p.style.display = p.style.display === 'block' ? 'none' : 'block';
+}
+
+/* ===== 通用确认弹窗（选人 / 退出阵营复用） ===== */
+let _confirmCb = null;
+function openConfirm(msg, onOk){
+  const m = document.getElementById('confirmModal');
+  if (!m){ if (onOk) onOk(); return; }
+  document.getElementById('confirmMsg').textContent = msg;
+  _confirmCb = onOk || null;
+  m.style.display = 'flex';
+}
+function closeConfirm(){
+  const m = document.getElementById('confirmModal');
+  if (m) m.style.display = 'none';
+  _confirmCb = null;
+}
+document.addEventListener('DOMContentLoaded', function(){
+  const ok = document.getElementById('confirmOk');
+  const cancel = document.getElementById('confirmCancel');
+  if (ok) ok.onclick = function(){ const cb = _confirmCb; closeConfirm(); if (cb) cb(); };
+  if (cancel) cancel.onclick = function(){ closeConfirm(); };
+});
+
+/* ===== 全屏：禁双击缩放，再点退出 ===== */
+function toggleFullscreen(){
+  if (document.fullscreenElement || document.webkitFullscreenElement){
+    if (document.exitFullscreen) document.exitFullscreen();
+    else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+  } else {
+    const el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen();
+    else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  }
+}
+document.addEventListener('dblclick', function(e){ e.preventDefault(); }, { passive:false });
+
+/* 「重新选择阵营」：先弹确认，再走原有 askExit 存档/退出流程 */
+function confirmExitToMenu(){
+  openConfirm('确定要放弃本局、重新选择阵营吗？', function(){ askExit(); });
+}
+
+/* ===== 僵尸词条选择（9 的倍数回合必选） ===== */
+function openZombieBuffModal(){
+  const box = document.getElementById('zombieBuffOptions');
+  const m = document.getElementById('zombieBuffModal');
+  if (!box || !m) return;
+  box.innerHTML = '';
+  const opts = [
+    { id:'ghostBanner', name:'亡魂将旗', desc:'黑将军所有属性翻倍、所有成长翻倍：每 3 秒移速 +1.0、啃咬 ×4（封顶 100 万）。' },
+    { id:'obsidianArmor', name:'黑曜石巨人词条', desc:'黑曜石巨人在场时，给全场僵尸额外 +1000 护甲。' }
+  ];
+  opts.forEach(function(o){
+    const b = document.createElement('button');
+    b.className = 'zbuff-btn';
+    b.innerHTML = '<span class="zbuff-name">' + o.name + '</span>' + o.desc;
+    b.onclick = function(){
+      zombieBuffs[o.id] = true;
+      zombieBuffPickedThisRound = true;
+      m.style.display = 'none';
+      tryNextRound();
+    };
+    box.appendChild(b);
+  });
+  m.style.display = 'flex';
 }
 
 /* ==================== 图鉴 ==================== */
@@ -45,31 +109,33 @@ const CODEX = [
     items: [
       { name: '选人与开局', desc: [
         '· 普通模式最多选 2 个植物；勾选困难模式后可选 3 个。',
-        '· 开局站在左侧，攻击植物从后排往前排，防御植物排在攻击植物右侧。',
+        '· 选人界面顶部可按名字搜索；点植物会先弹确认框，确定才加入/移除。',
         '· 初始积分 2000、初始阳光 2000，阳光上限 15000。'
       ]},
       { name: '回合结算与积分', desc: [
         '· 每回合胜利的积分奖励：普通 500 / 困难 1000。',
         '· 经济核心：奖励 ×2，并把等额积分同时加进阳光。',
-        '· 积分暴涨：在基础奖励上再 +500%，与经济核心叠乘。',
-        '· 第 10 轮之后积分暴涨每轮 -10%，最低保底每轮 100。'
+        '· 积分暴涨：在基础奖励上再 +500%，第 10 轮后每轮 -10%，保底每轮 100。'
+      ]},
+      { name: '僵尸词条选择', desc: [
+        '· 第 9、18、27…（9 的倍数）回合结束进下一轮前，必须二选一。',
+        '· 亡魂将旗：黑将军所有属性翻倍、成长翻倍（移速 +1.0/3 秒、啃咬 ×4）。',
+        '· 黑曜石巨人词条：黑曜石巨人在场时，给全场僵尸额外 +1000 护甲。'
+      ]},
+      { name: '植物词条最佳选择', desc: [
+        '· 植物强化面板右侧有「保存最佳选择」「套用最佳选择」。',
+        '· 保存会把当前选择存入本地；套用会一键选上并可直接进入下一回合。'
       ]},
       { name: '刷怪规则', desc: [
         '· 数量 = min(10, 3 + 回合数/2)，同一种僵尸最多同时 2 只。',
         '· 第 1~2 回合不会出现任何巨人。',
-        '· 第 10、20、30…回合额外刷 1 只黑将军，不占刷怪名额。'
-      ]},
-      { name: '僵尸成长', desc: [
-        '· 普通模式：第 N 回合血量 = 基础 × (1 + 0.2 × (N-1))。',
-        '· 困难模式：第 N 回合血量 = 基础 × (1 + 1.5 × (N-1))，壳层血量一起放大。',
-        '· 僵尸啃咬伤害不随回合成长，只有黑将军自己会翻倍。'
+        '· 第 10、20、30…回合额外刷 1 只黑将军，不占名额。'
       ]},
       { name: '加成公式', desc: [
         '· 攻速：每层 +30%（出手间隔连续除以 1.3）。',
         '· 力量：每层 +60%；樱桃系每层 +80%（全场最高）。',
         '· 血量：每层 +40%；生命扩容每层再 +100%（满 5 层 = 6 倍血）。',
-        '· 基因重组：每层间隔 ÷1.15、伤害 ×1.2。',
-        '· 以上加成互相乘算，先叠攻速再叠伤害，实际 DPS 是乘积关系。'
+        '· 基因重组：每层间隔 ÷1.15、伤害 ×1.2。'
       ]}
     ]
   },
@@ -80,49 +146,45 @@ const CODEX = [
       { name: '毁灭机枪', desc: [
         '· 面板：300 血 / 2 秒一组 / 4 发 / 单发 400。',
         '· 大弹：每第 16 发变成超大弹，2500 × 力量，爆炸半径 70。',
-        '· 代价：打完大弹会清空当前弹组，强制休息 4 秒（战术充能减到 2 秒）。',
-        '· 吃词条：致命一击、破甲穿击、基因重组、生命扩容、爆裂弹头。',
-        '· 定位：中期主力，DPS 高但有 4 秒真空，需要坚果顶住这一波。'
+        '· 代价：打完大弹清空当前弹组，强制休息 4 秒（战术充能减到 2 秒）。'
       ]},
       { name: '樱桃机枪', desc: [
         '· 面板：300 血 / 2 秒一组 / 4 发 / 单发 600，每发范围爆炸。',
-        '· 爆炸半径 35，溅射伤害与本体相同，不衰减。',
-        '· 力量成长 80%/层，全场最高。',
-        '· 力大砖飞：樱桃系爆炸伤害 ×4（30000 分）。',
-        '· 弱点：打分散的单只僵尸偏慢，靠群怪点爆发。'
+        '· 爆炸半径 35，溅射伤害与本体相同，不衰减；力量成长 80%/层。'
       ]},
       { name: '魅惑机枪', desc: [
         '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 80。',
-        '· 每发命中 5% 概率把该僵尸变成我方魅惑僵尸。',
-        '· 魅惑僵尸：240 血 / 啃 50，随回合成长，会主动攻击敌方僵尸。',
-        '· 巨人、首领同样能被魅惑（价值最高的目标）。',
-        '· 弱点：本体伤害极低，全靠滚雪球，前 3 回合很难受。'
+        '· 每发命中 5% 概率把该僵尸变成我方魅惑僵尸（240 血 / 啃 50）。'
       ]},
       { name: '火焰机枪', desc: [
         '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 120。',
-        '· 命中挂 1 秒火焰标记，并溅射最近 5 只：35/30/25/20/15 × (单发伤害/40)。',
-        '· 火焰弹命中会清掉冰冻（冰火互斥，别和寒冰一起上）。',
-        '· 定位：清群，配合毒瘴和黑洞叠范围伤害。'
+        '· 命中挂 1 秒火焰标记，并溅射最近 5 只：35/30/25/20/15 × (单发/40)。'
       ]},
       { name: '寒冰机枪', desc: [
         '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 80。',
-        '· 每发 +20 冰冻值，命中同时挂 5 秒减速。',
-        '· 冻结中受到的伤害 ×4，绝对零度时 ×16。',
-        '· 命中会清掉红温和火焰标记（和赤焰一起上会互相拆台）。',
-        '· 定身固定 4 秒，破冰者 1 层起变 6 秒。'
+        '· 每发 +20 冰冻值，命中挂 5 秒减速；冻结中受伤 ×4，绝对零度 ×16。'
       ]},
       { name: '毒机枪', desc: [
-        '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 120。',
-        '· 每发叠 1 层蒜毒，并在命中点生成毒瘴。',
-        '· 毒瘴每 250ms 对圈内僵尸造成 20 × 层数 × (1 + 0.6 × 毒力量层)。',
-        '· 全场最多同时 2 个毒瘴，半径上限 300、层数上限 60。',
-        '· 定位：站桩叠层，打得越久越疼，适合配坚果拖时间。'
+        '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 120，叠蒜毒并生成毒瘴。',
+        '· 毒瘴每 250ms 造成 20 × 层数 × (1 + 0.6 × 毒力量层)。',
+        '· 毒瘴范围内没有僵尸时立即消失；同时存在上限仍为 2 个。'
       ]},
       { name: '坍缩玉米投手', desc: [
         '· 面板：300 血 / 2.5 秒一发 / 单发 200。',
-        '· 75% 黄油：只对无壳、非巨人、非首领生效，直接把当前血量 ×0.7。',
-        '· 25% 生成黑洞（见机制章节）。',
-        '· 专属：玉米·无尽贪婪（转化率 ×1.2）、玉米·万劫不复（范围、拉扯、减速全增强）。'
+        '· 75% 黄油：无壳非巨人非首领当前血量 ×0.7；25% 生成黑洞。'
+      ]},
+      { name: '蚀心瘴草', desc: [
+        '· 面板：300 血 / 2 秒一组 / 3 发 / 单发 300。',
+        '· 瘴珠（普通小弹）：命中挂 1 层瘴；带瘴敌人下次被本植物打中立即毒爆（半径 50，1000 + 10×基础攻，吃力量），随后瘴清空；只有瘴珠能挂瘴。',
+        '· 瘴魄（20% 大型毒弹）：挂 1 层蚀心瘴记，并 100% 给 1 层瘴印。',
+        '· 蚀心瘴记：每秒流失 1% 最大生命/层（上限 10 层 = 10%），非真伤、吃减伤。',
+        '· 瘴印：本植物任意命中 7.5% 叠 1 层（上限 3）；满层清除，造成 2000 + 5% 最大生命真伤（2000 吃力量），之后按概率互斥回叠。',
+        '· 所有伤害都归蚀心瘴草，吃它自己的力量加成并进伤害统计。'
+      ]},
+      { name: '卷涡弩炮', desc: [
+        '· 面板：300 血 / 3 秒一组 / 每组 1 发 / 单发 500，最多穿透 3 个僵尸。',
+        '· 普攻命中后原地生成螺旋：每 0.02 秒一次单次 50，持续 2 秒，半径 40，最多同时存在 5 个。',
+        '· 无大招；专属词条留待后续版本。'
       ]}
     ]
   },
@@ -131,48 +193,33 @@ const CODEX = [
     cat: '三、超级机枪（可开大招）',
     items: [
       { name: '大招通用规则', desc: [
-        '· 每次开火有概率触发，触发后持续 6 秒。',
-        '· 大招射速 25 发/秒 × 攻速加成，期间受伤 ×0.2 并回满一次血。',
-        '· 基础概率 2%，机枪本色每层 +5%（10 层 = 52%）。',
-        '· 大哥荣耀（神化）：概率 ×3 再 +23%，全部伤害 ×3。'
+        '· 每次开火有概率触发，持续 6 秒；大招射速 25 发/秒 × 攻速，期间受伤 ×0.2 并回满一次血。',
+        '· 基础概率 2%，机枪本色每层 +5%；大哥荣耀概率 ×3 再 +23%，全部伤害 ×3。'
       ]},
       { name: '超级机枪射手', desc: [
         '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 80。',
-        '· 大招子弹随机四选一：25% 普通 80 / 25% 魅惑 30 / 25% 火焰 40 / 25% 寒冰 30。',
-        '· 能吃大哥荣耀，是性价比最高的神化底子。'
+        '· 大招子弹随机四选一：普通 / 魅惑 / 火焰 / 寒冰。'
       ]},
       { name: '寒冰超级机枪射手', desc: [
-        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 160，每发带冰冻。',
-        '· 大招连发冰弹，冻结中 ×4（绝对零度 ×16）。',
-        '· 专属：气温骤降（每层阈值 -15，满 10 层 -150）、绝对零度（偶数次冰冻引爆 5000 真伤）。'
+        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 160，每发带冰冻；大招连发冰弹。'
       ]},
       { name: '樱桃超级机枪射手', desc: [
-        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 600 范围爆炸。',
-        '· 大招连发樱桃弹，清群效率全场第一。',
-        '· 专属：力大砖飞（爆炸伤害 ×4）。'
+        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 600 范围爆炸；大招连发樱桃弹。'
       ]},
       { name: '毁灭超级机枪射手', desc: [
-        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 400 大弹。',
-        '· 每 8 发追加一颗 2500 大弹；爆炸轰鸣每层 -2（最低 1 发）。',
-        '· 和普通毁灭不同，它打完大弹不强制休息。',
-        '· 专属：爆炸轰鸣。'
-      ]},
-      { name: '赤焰机枪（浴火）', desc: [
-        '· 面板：300 血 / 2 秒一组 / 4 发 / 单发 250。',
-        '· 命中挂红温（一直存在，被冰弹清除），红温怪受到的伤害 ×1.6。',
-        '· 红温怪死亡触发连环尸爆：半径 50 内 2000 伤害，红温状态下的怪吃 3200。',
-        '· 红温穿透：红温弹撞到已经红温的怪能穿过去，最多穿 2 个，一颗弹只结算一次伤害。'
+        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 400 大弹；每 8 发追加一颗 2500 大弹。'
       ]},
       { name: '赤焰超级机枪射手', desc: [
-        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 400 红温弹。',
-        '· 大招连发红温弹，每发都挂红温。',
-        '· 继承红温穿透；大哥荣耀后单发 1200，且红温增伤照吃。',
-        '· 现在最强的一手：先铺红温再穿透，一次能清两排。'
+        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 400 红温弹；大招连发红温弹，继承红温穿透。'
       ]},
       { name: '蒜毒超级机枪', desc: [
-        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 180，叠蒜毒。',
-        '· 大招连发毒弹，一次大招能把毒瘴拉到接近满层。',
-        '· 和毒机枪一起上，毒瘴层数叠得非常快。'
+        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 180，叠蒜毒；大招连发毒弹。'
+      ]},
+      { name: '魅惑超级机枪', desc: [
+        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 400，保留魅惑机制；大招连发魅惑弹（ult_charm）。'
+      ]},
+      { name: '火焰超级机枪', desc: [
+        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 500，保留火焰溅射；大招连发火焰弹（ult_fire）。'
       ]}
     ]
   },
@@ -180,42 +227,21 @@ const CODEX = [
   {
     cat: '四、防御与特殊植物',
     items: [
-      { name: '黑曜石坚果', desc: [
-        '· 24000 血，每次受击最多吃 1000。',
-        '· 每 15 秒回 1500 + 最大血量的 10%。',
-        '· 纯挡刀，没有反伤，适合当第一道墙。'
-      ]},
-      { name: '玄钢坚果', desc: [
-        '· 16000 血，每次受击最多吃 1000。',
-        '· 每 15 秒回 1500。',
-        '· 被啃时对身边僵尸反伤 10% × 力量层，越叠力量越疼。'
-      ]},
+      { name: '黑曜石坚果', desc: ['· 24000 血，每次受击最多吃 1000；每 15 秒回 1500 + 最大血量 10%。'] },
+      { name: '玄钢坚果', desc: ['· 16000 血，每次受击最多吃 1000；每 15 秒回 1500；被啃时反伤 10% × 力量层。'] },
       { name: '曜辰坚果（金蛋）', desc: [
-        '· 20000 血，每次受击最多吃 1000，不会被一口秒杀。',
-        '· 开洞：冷却 5 秒 → 在右侧生成黑洞 → 坍缩后再冷却 5 秒。',
-        '· 濒死回溯：血量归零时回 50% 血 + 一层等于最大血的盾，CD 10 秒，冷却期减伤 33%。',
-        '· 盾超过最大血 34% 时，每 2 秒消耗 1/3 盾，对半径 120 内造成 3 倍真实伤害（正在啃的怪 10 倍）。',
-        '· 血满后护盾上限临时升到 2 倍血，超出部分每秒流失 10%。',
-        '· 专属：金蛋·无尽贪婪（开洞再减伤 33%、坍缩按伤害 50% 回盾）、金蛋·万劫不复（盾效率 ×1.25、黑洞成长更快）。'
+        '· 20000 血，限伤 1000，不会被一口秒杀；开洞生成黑洞，濒死回溯回半血 + 一层盾。'
       ]},
-      { name: '玄钢地刺', desc: [
-        '· 8000 血，每 0.5 秒对同格僵尸造成 2 次 600 × 力量的伤害。',
-        '· 僵尸离开本格会挂 4 秒流血。',
-        '· 不阻挡僵尸前进，可以塞在坚果后面白嫖伤害。'
-      ]},
+      { name: '玄钢地刺', desc: ['· 8000 血，每 0.5 秒对同格僵尸造成 2 次 600 × 力量；离开本格挂 4 秒流血。'] },
       { name: '太阳神', desc: [
-        '· 面板：300 血 / 2 秒一组 / 5 发 / 单发 300。',
-        '· 每 30 发（人造太阳后 15 发）召唤太阳球 15 秒，全场唯一。',
-        '· 太阳球每 0.5 秒对全场真伤 100 + 400 × 太阳神数量。',
-        '· 阳光超过 15000 时伤害 ×2 并额外扣 250 阳光；太阳在场每秒扣 250 阳光（锁 15000）。',
-        '· 金光闪闪 ×2，人造太阳 ×4。',
-        '· 普攻命中时若阳光超过 15000，最多消耗 1000 阳光，每点换 10 点伤害。'
+        '· 面板：300 血 / 2 秒一组 / 5 发 / 单发 300；每 30 发（人造太阳 15 发）召唤太阳球 15 秒。',
+        '· 太阳在场每秒 +150 阳光；太阳每次命中僵尸 +25 阳光。',
+        '· 阳光 ≤15000 只加不扣；超过 15000 时太阳伤害 ×2，并扣 250 阳光/秒。',
+        '· 太阳球每 0.5 秒真伤 100 + 400 × 太阳神数量；金光 ×2，人造太阳 ×4。'
       ]},
       { name: '月亮神', desc: [
-        '· 面板：300 血 / 2 秒一组 / 5 发 / 单发 150。',
-        '· 每 30 发召唤月亮球 15 秒，每秒给全场植物回血 100。',
-        '· 血量低于 50% 的植物回血 ×3；场上有太阳时 ×2；金光 ×2，人造太阳 ×3。',
-        '· 定位：续航，配高血量坚果和长回合。'
+        '· 面板：300 血 / 2 秒一组 / 5 发 / 单发 150；每 30 发召唤月亮球 15 秒。',
+        '· 基础每秒全场回血 500 × 月亮数量；金光 ×2、人造太阳 ×3、场上有太阳 ×2、半血植物 ×3。'
       ]}
     ]
   },
@@ -223,111 +249,38 @@ const CODEX = [
   {
     cat: '五、商店通用词条',
     items: [
-      { name: '破甲穿击　10000（限 3 层）', desc: [
-        '· 每层无视 10% 护甲，满 3 层 30%。',
-        '· 结算方式是伤害 ×(1+30%) 后再扣壳，所以打铁桶、黑橄榄壳特别明显。'
-      ]},
-      { name: '致命一击　15000（限 1 次）', desc: [
-        '· 每发子弹独立判定 20% 概率暴击，伤害 ×2，飘字变黄并带感叹号。',
-        '· 对真伤、尸爆、毒瘴无效，只作用于子弹本体。'
-      ]},
-      { name: '荆棘护甲　12000（限 1 次）', desc: [
-        '· 被啃咬时反弹本次伤害的 50% 真实伤害，无视对方护甲。',
-        '· 对黑将军啃防御植物的大型伤害同样生效。'
-      ]},
-      { name: '战术充能　10000（限 1 次）', desc: [
-        '· 大招后的强制休息从 4000ms → 2000ms，大招结束后的收招从 500ms → 250ms。',
-        '· 每株植物开局有 1.5 秒无敌金身，防第一波贴脸。',
-        '· 大弹后的强制休息也从 4 秒 → 2 秒。'
-      ]},
-      { name: '生命扩容　20000（限 5 层）', desc: [
-        '· 每层 +100% 血量，满 5 层等于 6 倍血。',
-        '· 只加植物本体，不影响坚果的限伤上限。',
-        '· 想玩金蛋、太阳神这种怕秒的，优先满 5 层。'
-      ]},
-      { name: '经济核心　15000（限 1 次）', desc: [
-        '· 回合积分奖励翻倍。',
-        '· 同时把等额积分加到阳光里，等于积分和阳光双收。',
-        '· 早买回本，第 3 回合买 10 回合就能赚 3500 以上。'
-      ]},
-      { name: '破冰者　8000（限 2 层）', desc: [
-        '· 定身时间 4 秒 → 6 秒。',
-        '· 每层冰冻阈值 -100；满 2 层所有阈值锁死在 80。',
-        '· 满 2 层后基本一发冰弹就冻住，配合绝对零度极其暴力。'
-      ]},
-      { name: '爆裂弹头　12000（限 1 次）', desc: [
-        '· 所有爆炸半径 ×1.5（普通 35 → 52，大弹 70 → 105）。',
-        '· 溅射不再衰减，边缘和中心同伤害。'
-      ]},
-      { name: '基因重组　10000（限 2 层）', desc: [
-        '· 每层出手间隔 ÷1.15，伤害 ×1.2。',
-        '· 两层合计间隔 ÷1.32、伤害 ×1.44，是收益最直观的通用词条。'
-      ]},
-      { name: '死神之镰　50000（限 1 次）', desc: [
-        '· 任何僵尸本体血量掉到 10% 以下直接斩杀。',
-        '· 黑将军免疫，对其他所有怪包括巨人都生效。',
-        '· 配合高攻速植物，能把残血巨人群一次性清掉。'
-      ]},
-      { name: '积分暴涨　2000（前 5 轮随机 10% 刷出）', desc: [
-        '· 每回合积分 +500%，在第 10 轮之后每轮 -10%，最低保底每轮 100。',
-        '· 弹出位置在结算面板最上方，看到就买，2000 分两回合就回本。',
-        '· 和经济核心一起买，收益是叠乘的。'
-      ]}
+      { name: '破甲穿击　10000（限 3 层）', desc: ['· 每层无视 10% 护甲，满 3 层 30%；伤害 ×(1+30%) 后再扣壳。'] },
+      { name: '致命一击　15000（限 1 次）', desc: ['· 每发 20% 概率暴击 ×2；对真伤、尸爆、毒瘴无效。'] },
+      { name: '荆棘护甲　12000（限 1 次）', desc: ['· 被啃咬反弹本次伤害 50% 真伤，无视护甲；黑将军啃防御植物同样生效。'] },
+      { name: '战术充能　10000（限 1 次）', desc: ['· 大招后强制休息 4000→2000ms；开局 1.5 秒金身；大弹休息 4→2 秒。'] },
+      { name: '生命扩容　20000（限 5 层）', desc: ['· 每层 +100% 血量，满 5 层 = 6 倍血。'] },
+      { name: '经济核心　15000（限 1 次）', desc: ['· 回合积分奖励翻倍，并把等额积分加到阳光。'] },
+      { name: '破冰者　8000（限 2 层）', desc: ['· 定身 4→6 秒；每层冰冻阈值 -100，满 2 层阈值锁 80。'] },
+      { name: '爆裂弹头　12000（限 1 次）', desc: ['· 所有爆炸半径 ×1.5，溅射不再衰减。'] },
+      { name: '基因重组　10000（限 2 层）', desc: ['· 每层间隔 ÷1.15、伤害 ×1.2。'] },
+      { name: '死神之镰　50000（限 1 次）', desc: ['· 本体血量 ≤10% 直接斩杀；黑将军免疫。'] },
+      { name: '积分暴涨　2000（前 5 轮随机）', desc: ['· 每回合积分 +500%，第 10 轮后每轮 -10%，保底每轮 100。'] }
     ]
   },
 
   {
     cat: '六、专属词条',
     items: [
-      { name: '机枪本色　500（10 层）', desc: [
-        '· 任意超级机枪可用，每层大招概率 +5%，满 10 层共 +50%。',
-        '· 最便宜的成长型词条，前期有多少买多少。'
+      { name: '机枪本色　500（10 层）', desc: ['· 任意超级机枪可用，每层大招概率 +5%。'] },
+      { name: '气温骤降 / 绝对零度', desc: ['· 寒冰超级专属：阈值每层 -15；绝对零度冻结中冰伤 ×16，偶数次冰冻引爆 5000 真伤。'] },
+      { name: '爆炸轰鸣　15000（4 层）', desc: ['· 毁灭超级专属，每层大弹间隔 -2，满 4 层每发都是大弹。'] },
+      { name: '力大砖飞　30000', desc: ['· 樱桃系爆炸伤害 ×4。'] },
+      { name: '大哥荣耀　25000', desc: ['· 超级机枪射手、赤焰超级可用；大招概率 ×3 再 +23%，伤害全部 ×3。'] },
+      { name: '人造太阳 / 金光闪闪', desc: ['· 召唤需求 30→15 发；太阳伤害 ×4、月亮回血 ×3；金光太阳 ×2、月亮 ×2。'] },
+      { name: '玉米 / 金蛋专属', desc: ['· 玉米·无尽贪婪（转化率 ×1.2）、玉米·万劫不复（范围拉扯减速增强）；金蛋双词条对应开洞减伤与回盾。'] },
+      { name: '焚心蚀骨（蚀心瘴草）', desc: [
+        '· 瘴记每层每秒流失从 1% 提到 3%（上限 10 层 = 30% 最大生命）。',
+        '· 新增禁疗：带瘴记的敌人无法回血；一旦尝试回血，按本次回血量 ×10% 转真伤反噬。'
       ]},
-      { name: '气温骤降　500（10 层）', desc: [
-        '· 寒冰超级专属，每层冰冻阈值 -15，满 10 层 -150。',
-        '· 配合破冰者，阈值能被压到很低。'
-      ]},
-      { name: '绝对零度　20000', desc: [
-        '· 冻结中的怪受到冰系伤害 ×16（原本 ×4）。',
-        '· 每偶数次冰冻会在原地引爆，半径 100 内 5000 × 冰力量的真实伤害。',
-        '· 寒冰流的核心，没有它冰系只是控制，有了它就是输出。'
-      ]},
-      { name: '爆炸轰鸣　15000（4 层）', desc: [
-        '· 毁灭超级专属，每层让大弹间隔 -2。',
-        '· 满 4 层后每 1 发都是大弹，配合大招直接满屏。'
-      ]},
-      { name: '力大砖飞　30000', desc: [
-        '· 樱桃系爆炸伤害 ×4，名字取自力大飞砖。',
-        '· 樱桃超级 + 这个 + 基因重组，是纯爆发流派。'
-      ]},
-      { name: '大哥荣耀　25000', desc: [
-        '· 超级机枪射手、赤焰超级可用。',
-        '· 大招概率 ×3 再额外 +23%，伤害全部 ×3。',
-        '· 是目前最强的单体强化词条，攒够 25000 第一件就买它。'
-      ]},
-      { name: '人造太阳　15000', desc: [
-        '· 太阳/月亮召唤需求 30 发 → 15 发。',
-        '· 太阳伤害 ×4，月亮回血 ×3。',
-        '· 太阳流必买，等于把召唤频率和伤害同时翻倍。'
-      ]},
-      { name: '金光闪闪　20000', desc: [
-        '· 太阳伤害 ×2，月亮回血 ×2。',
-        '· 和人造太阳一起买，太阳伤害是 ×8 的关系。'
-      ]},
-      { name: '玉米·无尽贪婪　15000', desc: [
-        '· 黑洞转化率 ×1.2，被吸进去的僵尸更容易变成友军。'
-      ]},
-      { name: '玉米·万劫不复　15000', desc: [
-        '· 黑洞持续时间 +50%、半径更大、拉扯更强。',
-        '· 减速上限从 0.8 → 0.9，几乎按死。'
-      ]},
-      { name: '金蛋·无尽贪婪　15000', desc: [
-        '· 开洞状态期间再减伤 33%。',
-        '· 黑洞坍缩后按造成伤害的 50% 回盾，上限 50000。'
-      ]},
-      { name: '金蛋·万劫不复　15000', desc: [
-        '· 护盾效率 ×1.25，黑洞半径和每秒成长更快、持续缩短到 3.4 秒。',
-        '· 变成爆发型的金蛋，适合打首领。'
+      { name: '印落瘴爆（蚀心瘴草）', desc: [
+        '· 瘴印叠层概率 7.5%→20%（仅本植物自身命中），上限降为 2 层。',
+        '· 满层爆发：4000 + 10% 最大生命真伤（4000 吃力量）；触发后互斥回叠 20% 叠 6 / 30% 叠 5 / 50% 叠 4。',
+        '· 超限连续引爆：6 层爆 3 次、5 层爆 2 次余 1、4 层爆 2 次；附带攻速 +100%（2 秒一组 → 1 秒一组）。'
       ]}
     ]
   },
@@ -335,72 +288,50 @@ const CODEX = [
   {
     cat: '七、僵尸图鉴',
     items: [
-      { name: '高坚果僵尸', desc: ['· 10000 血 / 啃 200 / 无壳 / 移速 1 倍。', '· 最基础的杂兵，前几回合主力。'] },
-      { name: '铁桶高坚果', desc: ['· 16000 血 / 铁桶壳 6000 / 啃 200。', '· 破甲穿击对它收益最高，壳独立结算。'] },
-      { name: '黑橄榄僵尸', desc: ['· 15000 血 / 蓝壳 4000 / 啃 300 / 移速 1.5 倍。', '· 跑得快，容易贴脸，优先冻住。'] },
-      { name: '黑橄榄高坚果', desc: ['· 20000 血 / 蓝壳 4000 + 铁桶 6000 / 啃 300 / 移速 1.5 倍。', '· 双层壳，先蓝后铁，打壳阶段很耗时间。'] },
-      { name: '铁桶黑橄榄高坚果', desc: ['· 26000 血 / 蓝壳 6000 + 铁桶 8000 / 啃 300 / 移速 1.5 倍。', '· 黑将军转化的就是这一种，所以黑将军越打越多。'] },
-      { name: '自爆小丑僵尸', desc: ['· 5000 血 / 啃 100 / 移速 2 倍。', '· 贴身 3 秒后自爆，半径 150 内植物直接秒杀。', '· 必须远处点掉，别让坚果硬顶。'] },
-      { name: '白眼巨人', desc: ['· 30000 血 / 啃 1800 / 半血觉醒：扔出 1 只小鬼。'] },
-      { name: '蓝眼巨人', desc: ['· 38000 血 / 啃 1800 / 半血觉醒：速度 ×1.8，直接冲脸。'] },
-      { name: '黄眼巨人', desc: ['· 45000 血 / 啃 1800 / 半血觉醒：一次扔出 5 只小鬼，最烦的一只。'] },
-      { name: '绿眼巨人', desc: ['· 52000 血 / 啃 1800 / 半血觉醒：召唤 3 只铁桶高坚果。'] },
-      { name: '红眼巨人', desc: ['· 60000 血 / 啃 1800 / 自带 10% 减伤 / 半血觉醒：免疫红温。', '· 赤焰流打它要小心，红温增伤直接失效。'] },
-      { name: '黑将军（首领）', desc: [
-        '· 96000 血 / 啃 200 / 移速 1.5 倍 / 体积 2 倍。',
-        '· 每 3 秒：移速 +0.3，啃咬 ×2（上限 12800）。',
-        '· 对非防御植物一口秒杀，并转化成满血的黑橄榄高坚果。',
-        '· 对防御植物按 12800/秒 啃，非常快。',
-        '· 光环：在场时其他僵尸各获得 400 护甲。',
-        '· 免疫死神之镰斩杀，冰冻叠值只吃 50%，坍缩黑洞的灰烬斩杀对它无效。'
+      { name: '高坚果僵尸', desc: ['· 10000 血 / 啃 200 / 移速 1 倍。'] },
+      { name: '铁桶高坚果', desc: ['· 16000 血 / 铁桶壳 6000 / 啃 200。'] },
+      { name: '黑橄榄僵尸', desc: ['· 15000 血 / 蓝壳 4000 / 啃 300 / 移速 1.5 倍。'] },
+      { name: '黑橄榄高坚果 / 铁桶黑橄榄高坚果', desc: ['· 双层壳；铁桶黑橄榄 26000 血，是黑将军转化后的形态。'] },
+      { name: '自爆小丑僵尸', desc: ['· 5000 血 / 啃 100 / 移速 2 倍；贴身 3 秒自爆，半径 150 秒杀植物。'] },
+      { name: '各色巨人（白/蓝/黄/绿/红）', desc: ['· 白眼 30000、蓝眼 38000、黄眼 45000、绿眼 52000、红眼 60000，啃 1800。', '· 红眼自带 10% 减伤；半血觉醒各有召唤/加速/免红温等效果。'] },
+      { name: '究极黑曜石巨人（领袖）', desc: [
+        '· 48000 血 / 黑曜石护甲 32000 / 自带 90% 减伤 / 移速为普通僵尸一半。',
+        '· 只要在场，给全场僵尸提供 90% 减伤；其他自带减伤按 10:1 折算叠加（如红眼 10% → 1%，合计 91%）。',
+        '· 出场规则：10 回合 1 个、20 回合 2 个、30 回合 3 个…；50 回合后每次出满 5 个，另有 2% 概率随机追加 1~3 个。'
       ]},
-      { name: '魅惑僵尸', desc: ['· 我方单位，240 血 / 啃 50，由魅惑机枪 5% 概率召唤。', '· 会主动攻击敌方僵尸，不吃敌方护甲。'] }
+      { name: '黑机枪橄榄僵尸', desc: ['· 6000 血 / 啃 100 / 移速 1.5625；每 0.1 秒发射一发铁豌豆（80 伤害）打最近植物。'] },
+      { name: '黑将军（首领）', desc: [
+        '· 96000 血 / 啃 200 / 移速 1.5 倍 / 体积 2 倍；与黑曜石领袖是两类不同首领。',
+        '· 每 3 秒：移速 +0.5（封顶原速 4 倍 = 6.0），啃咬 ×2（封顶 100 万）。',
+        '· 非防御植物一口秒杀并转化为铁桶黑橄榄高坚果；啃防御植物按当前啃咬伤害（封顶 100 万）结算，荆棘反伤同步。',
+        '· 在场时其他僵尸各获得 400 护甲（亡魂将旗下翻倍为 800）；免疫死神之镰，冰冻叠值只吃 50%。'
+      ]},
+      { name: '魅惑僵尸', desc: ['· 我方单位，240 血 / 啃 50，由魅惑机枪 5% 概率召唤，会主动攻击敌方僵尸。'] }
     ]
   },
 
   {
     cat: '八、状态与机制',
     items: [
-      { name: '红温', desc: [
-        '· 赤焰系命中后挂上，永久存在，只有被冰弹命中才会清除。',
-        '· 红温怪受到的一切伤害 ×1.6（真伤也吃）。',
-        '· 红温怪死亡时对半径 50 内其他僵尸造成 2000 伤害，被炸到的怪若已红温则吃 3200。',
-        '· 红温穿透：红温弹撞到已红温的怪，最多穿 2 个，一颗弹全程只结算一次伤害。'
-      ]},
-      { name: '冰冻', desc: [
-        '· 每发冰弹 +20 冰冻值，黑将军只吃 50%。',
-        '· 五档阈值：120 / 250 / 500 / 1000 / 2000，气温骤降每层 -15，破冰者每层 -100。',
-        '· 满 2 层破冰者后全部阈值锁 80，基本一发一冻。',
-        '· 定身 4 秒（破冰者 6 秒），冻结中不移动不啃咬。',
-        '· 冻结中受到冰系伤害 ×4，绝对零度 ×16。'
-      ]},
-      { name: '火焰标记', desc: [
-        '· 火焰弹命中挂 1 秒标记，并溅射最近 5 只敌人。',
-        '· 命中会清掉冰冻，冰火不能共存。'
+      { name: '红温 / 冰冻 / 火焰标记', desc: [
+        '· 红温：赤焰系挂上，受伤 ×1.6，死亡触发连环尸爆；被冰弹清除。',
+        '· 冰冻：五档阈值，定身期间不移动不啃咬，冻结中冰伤 ×4（绝对零度 ×16）。',
+        '· 火焰标记：火焰弹挂 1 秒并溅射最近 5 只，命中清冰冻。'
       ]},
       { name: '蒜毒与毒瘴', desc: [
-        '· 每发毒弹叠 1 层蒜毒并生成毒瘴。',
-        '· 毒瘴每 250ms 结算：20 × 层数 × (1 + 0.6 × 毒力量层)。',
-        '· 圈内有僵尸时半径持续扩大，没有时慢慢衰减。',
-        '· 全场最多 2 个，半径上限 300，层数上限 60。'
+        '· 每发毒弹叠 1 层蒜毒并生成毒瘴；毒瘴每 250ms 结算 20 × 层数 × 毒力量加成。',
+        '· 圈内有僵尸才留存并扩大；圈内无僵尸立即消失；同时最多 2 个，层数上限 60。'
       ]},
-      { name: '黑洞', desc: [
-        '· 来源：玉米 25% 概率、金蛋每 5 秒周期开洞。',
-        '· 吸怪、吸收子弹，把僵尸往里拉并减速。',
-        '· 坍缩伤害 = (500 + 吸收子弹总伤 ×0.7) × (1 + 每秒成长加成)。',
-        '· 灰烬值 = 吸收总伤 ×0.1 + 1800；本体血量低于灰烬值直接斩杀（黑将军除外）。',
-        '· 普通模式灰烬可以无视护甲直接打本体。'
+      { name: '蚀心瘴记 / 瘴印', desc: [
+        '· 瘴记：每秒按层数流失最大生命，非真伤吃减伤；焚心蚀骨提到 3%/层并附加禁疗反噬。',
+        '· 瘴印：满层清除爆发真伤；印落瘴爆下上限 2 层、20% 叠层、4000 + 10% 最大生命，并超限连续引爆。'
       ]},
-      { name: '护甲与限伤', desc: [
-        '· 铁桶、黑橄榄壳是独立血层，先打壳再打本体。',
-        '· 破甲穿击按比例放大伤害（最高 +30%），不直接跳过壳。',
-        '· 坚果类限伤：单次最多吃 1000（黑将军啃防御植物是例外，按 12800/秒）。',
-        '· 真伤（trueDmg）直接打本体，无视壳和光环护甲。'
+      { name: '黑洞 / 护甲限伤', desc: [
+        '· 黑洞吸怪吸弹，坍缩伤害 = 500 + 吸收弹伤 ×0.7；灰烬值斩杀对黑将军与黑曜石领袖无效。',
+        '· 壳层是独立血层，先打壳再打本体；真伤直接打本体，无视壳和光环护甲。'
       ]},
-      { name: '暴击与斩杀', desc: [
-        '· 致命一击：每发 20% 概率 ×2。',
-        '· 死神之镰：血量 ≤10% 直接斩，黑将军免疫。',
-        '· 黑洞灰烬斩杀：血量 ≤灰烬值直接斩，黑将军免疫。'
+      { name: '隐藏面板', desc: [
+        '· 设置里「隐藏面板」开关：关掉后左右两侧游玩数值面板整体隐藏，再点恢复。'
       ]}
     ]
   }
@@ -497,7 +428,11 @@ yaochen:        { name:'曜辰坚果', color:'#404060', glow:'#8080ff', hp:20000
   spike:          { name:'玄钢地刺', color:'#606060', glow:'#a0a0a0', hp:8000, groupTime:500, count:2, damage:600, noBlock:true, noCrush:true, spike:true, r:PLANT_R },
   steel_nut:      { name:'玄钢坚果', color:'#505050', glow:'#a0a0a0', hp:16000, groupTime:0, count:0, damage:0, isDefense:true, limitDmg:1000, regen:1500, thorn:true, r:DEF_R },
   poison:         { name:'毒机枪', color:'#408040', glow:'#80ff80', hp:300, groupTime:1500, count:4, damage:120, poison:true, r:PLANT_R },
-  poison_super:   { name:'蒜毒超级机枪', color:'#40a040', glow:'#a0ffa0', hp:300, groupTime:2000, count:6, damage:180, hasUlt:true, poison:true, r:PLANT_R }
+  poison_super:   { name:'蒜毒超级机枪', color:'#40a040', glow:'#a0ffa0', hp:300, groupTime:2000, count:6, damage:180, hasUlt:true, poison:true, r:PLANT_R },
+  charm_super:    { name:'魅惑超级机枪', color:'#d050a0', glow:'#ff90d0', hp:300, groupTime:2000, count:6, damage:400, hasUlt:true, hasCharm:true, r:PLANT_R },
+  fire_super:     { name:'火焰超级机枪', color:'#d06020', glow:'#ffa060', hp:300, groupTime:2000, count:6, damage:500, hasUlt:true, hasFire:true, r:PLANT_R },
+  heartgrass:     { name:'蚀心瘴草', color:'#3a1a4a', glow:'#c060ff', hp:300, groupTime:2000, count:3, damage:300, heartgrass:true, r:PLANT_R },
+  vortex:         { name:'卷涡弩炮', color:'#2a5a6a', glow:'#60d0ff', hp:300, groupTime:3000, count:1, damage:500, vortex:true, r:PLANT_R }
 };
 
 /* ==================== 僵尸模板 ==================== */
@@ -514,11 +449,13 @@ black_olive:    { name:'黑橄榄僵尸', color:'#2a2a2a', glow:'#555', hp:15000
   giant_green:    { name:'绿眼巨人', color:'#208040', glow:'#60ff60', hp:52000, biteDmg:1800, r:ZOMBIE_R*1.5, giant:'green', layers:[] },
 giant_red:      { name:'红眼巨人', color:'#a02020', glow:'#ff6060', hp:60000, biteDmg:1800, r:ZOMBIE_R*1.5, giant:'red', layers:[] },
   black_general:  { name:'黑将军', color:'#111111', glow:'#f00', hp:96000, biteDmg:200, speedMult:1.5, r:ZOMBIE_R*2, leader:true, layers:[] },
+  obsidian_leader:{ name:'究极黑曜石巨人', color:'#1a1a22', glow:'#6060ff', hp:48000, biteDmg:1800, speedMult:0.5, r:ZOMBIE_R*1.5, giant:'obsidian', obsidianLeader:true, dmgReduction:0.9, layers:[['黑曜石护甲','#3a3a5c',32000]] },
+  olive_gunner:   { name:'黑机枪橄榄僵尸', color:'#2a2a2a', glow:'#777', hp:6000, biteDmg:100, speedMult:1.5625, gunner:true, layers:[] },
   charmed:        { name:'魅惑僵尸', color:'#d050a0', glow:'#ff90d0', hp:240, biteDmg:50, isCharmed:true, r:22, layers:[] }
 };
 
 /* ==================== 全局状态 ==================== */
-let plants = [], zombies = [], bullets = [], effects = [], blackholes = [], poisons = [];
+let plants = [], zombies = [], bullets = [], effects = [], blackholes = [], poisons = [], spirals = [];
 let gameOver = false, lastTime = 0, round = 1;
 /* 暂停（图鉴打开时） / 训练模式 / 是否有一局正在进行（决定退出时要不要问存档） */
 let paused = false;
@@ -546,8 +483,13 @@ let spBuffs = {
   humanSun: false, goldShine: false, absoluteZero: false,
   bruteForce: false, brotherGlory: false,
   cornGreed: false, cornRuin: false,
-  yaoGreed: false, yaoRuin: false
+  yaoGreed: false, yaoRuin: false,
+  heartFenyin: false, heartYinluo: false
 };
+
+/* 僵尸词条（9 的倍数回合选择，整局有效） */
+let zombieBuffs = { ghostBanner:false, obsidianArmor:false };
+let zombieBuffPickedThisRound = false;
 
 /* 太阳 / 月亮：全场共享，各最多 1 个 */
 let sunOrbLife = 0;
@@ -555,7 +497,7 @@ let moonOrbLife = 0;
 
 function hasRole(k){ return selectedRoles.indexOf(k) >= 0; }
 function hasAnySuper(){
-  return ['super','ice_super','cherry_super','destroyer_super','poison_super','blaze_super']
+  return ['super','ice_super','cherry_super','destroyer_super','poison_super','blaze_super','charm_super','fire_super']
     .some(function(k){ return hasRole(k); });
 }
 
@@ -578,12 +520,20 @@ function showRoleSelect(isTraining){
     : (hard ? '困难模式最多选择 3 个植物' : '最多选择 2 个植物');
   document.getElementById('startBtn').style.display = 'none';
   selectedRoles = [];
+  const search = document.getElementById('roleSearch');
+  if (search){ search.value = ''; search.oninput = function(){ renderRoleChoices(search.value.trim()); }; }
+  renderRoleChoices('');
+}
+
+function renderRoleChoices(keyword){
   const box = document.getElementById('roleChoices');
   box.innerHTML = '';
+  const kw = (keyword || '').toLowerCase();
   for (const k in PLANT_TEMPLATES){
-const t = PLANT_TEMPLATES[k];
+    const t = PLANT_TEMPLATES[k];
+    if (kw && t.name.toLowerCase().indexOf(kw) < 0) continue;
     const d = document.createElement('div');
-    d.className = 'choice';
+    d.className = 'choice' + (selectedRoles.indexOf(k) >= 0 ? ' selected' : '');
     d.id = 'role_' + k;
     d.innerHTML = '<h3>' + t.name + '</h3><span>' + t.hp + '血</span>';
     d.onclick = function(){ toggleRole(k, d); };
@@ -593,15 +543,23 @@ const t = PLANT_TEMPLATES[k];
 /* ==================== 选人流程（续） ==================== */
 function toggleRole(k, d){
   const max = trainingMode ? 3 : (document.getElementById('hardModeCheckbox').checked ? 3 : 2);
-  if (selectedRoles.includes(k)){
-    selectedRoles = selectedRoles.filter(function(x){ return x !== k; });
-    d.classList.remove('selected');
+  const t = PLANT_TEMPLATES[k];
+  if (selectedRoles.indexOf(k) >= 0){
+    openConfirm('确定移除【' + t.name + '】？', function(){
+      selectedRoles = selectedRoles.filter(function(x){ return x !== k; });
+      const el = document.getElementById('role_' + k);
+      if (el) el.classList.remove('selected');
+      document.getElementById('startBtn').style.display = selectedRoles.length ? 'inline-block' : 'none';
+    });
   } else {
-    if (selectedRoles.length >= max) return;
-    selectedRoles.push(k);
-    d.classList.add('selected');
+    if (selectedRoles.length >= max){ alert('最多只能选 ' + max + ' 个植物！'); return; }
+    openConfirm('确定加入【' + t.name + '】？', function(){
+      selectedRoles.push(k);
+      const el = document.getElementById('role_' + k);
+      if (el) el.classList.add('selected');
+      document.getElementById('startBtn').style.display = selectedRoles.length ? 'inline-block' : 'none';
+    });
   }
-  document.getElementById('startBtn').style.display = selectedRoles.length ? 'inline-block' : 'none';
 }
 function confirmRoleSelect(){
   if (selectedRoles.length === 0) return;
@@ -657,8 +615,12 @@ function resetRunState(roles, hard){
     humanSun: false, goldShine: false, absoluteZero: false,
     bruteForce: false, brotherGlory: false,
     cornGreed: false, cornRuin: false,
-    yaoGreed: false, yaoRuin: false
+    yaoGreed: false, yaoRuin: false,
+    heartFenyin: false, heartYinluo: false
   };
+  zombieBuffs = { ghostBanner:false, obsidianArmor:false };
+  zombieBuffPickedThisRound = false;
+  spirals = [];
   sunOrbLife = 0;
   moonOrbLife = 0;
   buffs = {};
@@ -930,6 +892,11 @@ function doImportCode(){
 }
 
 function tryNextRound(){
+  /* 第 9、18、27…（9 的倍数）回合结束前：必选一个僵尸词条才能继续 */
+  if (round % 9 === 0 && !zombieBuffPickedThisRound){
+    openZombieBuffModal();
+    return;
+  }
   if (pendingBuffs.length === 0){
     alert('至少选择一个强化！');
     return;
@@ -977,7 +944,9 @@ const t = PLANT_TEMPLATES[key];
 
   /* 基因重组：每层攻速 +15%（间隔缩短）、伤害 +20% */
   const gLv = shopBuffs.gene;
-  const atkGap = t.groupTime / sM / Math.pow(1.15, gLv);
+  let atkGap = t.groupTime / sM / Math.pow(1.15, gLv);
+  /* 印落瘴爆：攻速 +100%（2 秒一组 → 1 秒一组） */
+  if (t.heartgrass && spBuffs.heartYinluo) atkGap = atkGap / 2;
   dmg = dmg * Math.pow(1.2, gLv);
 
   const obj = {
@@ -1013,6 +982,9 @@ const t = PLANT_TEMPLATES[key];
     isMoonGod: !!t.moonGod,
     isCorn: !!t.corn,
     isPoisonSuper: key === 'poison_super',
+    isHeartgrass: !!t.heartgrass,
+    isVortex: !!t.vortex,
+    baseAtk: t.damage || 0,
     regenBase: t.regen || 0,
 speedMult: sM,
     powerMult: pM,
@@ -1087,7 +1059,7 @@ layers.push({ name: l[0], color: l[1], hp: Math.round(l[2] * grow), max: Math.ro
     slowMult: 1,
 
     /* 状态 */
-    dmgReduction: 0,
+    dmgReduction: t.dmgReduction || 0,
     leaderArmor: 0,
     freezeVal: 0,
     freezeTimer: 0,
@@ -1105,11 +1077,21 @@ layers.push({ name: l[0], color: l[1], hp: Math.round(l[2] * grow), max: Math.ro
     ashFreeze: 0,
     ashGrey: false,
 
+    /* 蚀心瘴草：瘴 / 蚀心瘴记 / 瘴印 */
+    heartDu: 0,
+    heartMark: 0,
+    heartSeal: 0,
+    heartMarkTick: 0,
+    heartOwnerName: '',
+
     /* 特殊 */
     clownTimer: 0,
     giant: t.giant || null,
     giantDone: false,
     leader: !!t.leader,
+    obsidianLeader: !!t.obsidianLeader,
+    gunner: !!t.gunner,
+    gunTimer: 100,
     leaderTimer: 3000,
     spawnX: x
   };
@@ -1123,6 +1105,7 @@ function initRound(){
   effects = [];
   blackholes = [];
   poisons = [];
+  spirals = [];
   damageStats = {};
   totalDamage = 0;
   plants = [];
@@ -1160,7 +1143,7 @@ function initRound(){
   /* 刷怪：3~10，同类最多 2 个 */
   const zCount = Math.min(10, Math.max(3, 3 + Math.floor(round / 2)));
   let pool = Object.keys(ZOMBIE_TEMPLATES).filter(function(k){
-return k !== 'charmed' && k !== 'black_general';
+    return k !== 'charmed' && k !== 'black_general' && k !== 'obsidian_leader';
   });
   if (round < 3){
     pool = pool.filter(function(k){ return k.indexOf('giant') !== 0; });
@@ -1190,17 +1173,38 @@ return k !== 'charmed' && k !== 'black_general';
     zombies.push(makeZombieObj('black_general', a.x + a.w - 85, a.y + a.h / 2));
   }
 
+  /* 究极黑曜石巨人（领袖）：10 回合 1 个、20 回合 2 个、30 回合 3 个…；
+     50 回合后每次出满 5 个领袖；50 回合后每轮另有 2% 概率随机数量领袖 */
+  let leaderN = Math.min(5, Math.floor(round / 10));
+  if (round > 50){
+    leaderN = 5;
+    if (Math.random() < 0.02) leaderN += 1 + Math.floor(Math.random() * 3);
+  }
+  for (let i = 0; i < leaderN; i++){
+    const py = a.y + a.h / 2 + (i - (leaderN - 1) / 2) * 70;
+    zombies.push(makeZombieObj('obsidian_leader', a.x + a.w - 110, py));
+  }
+
+  zombieBuffPickedThisRound = false;
   applyAuras();
 }
 
 function applyAuras(){
-  const leaderAlive = zombies.some(function(z){ return z.leader && !z.dead; });
+  const generalAlive = zombies.some(function(z){ return z.leader && !z.dead; });
+  const obsAlive = zombies.some(function(z){ return z.obsidianLeader && !z.dead; });
+  const generalArmor = 400 * (zombieBuffs.ghostBanner ? 2 : 1);
   for (let i = 0; i < zombies.length; i++){
-const z = zombies[i];
+    const z = zombies[i];
     z.leaderArmor = 0;
-    z.dmgReduction = 0;
-    if (z.giant === 'red') z.dmgReduction = 0.10;
-    if (leaderAlive && !z.leader) z.leaderArmor = 400;
+    let other = 0;
+    if (z.giant === 'red') other += 0.10;
+    if (obsAlive){
+      z.dmgReduction = Math.min(0.99, 0.9 + other / 10);
+    } else {
+      z.dmgReduction = other;
+    }
+    if (generalAlive && !z.leader) z.leaderArmor += generalArmor;
+    if (zombieBuffs.obsidianArmor) z.leaderArmor += 1000;
   }
 }
 
@@ -1348,9 +1352,12 @@ function fireBullet(p, angle, dmg, aoe, big, type){
     color: p.color,
     dead: false,
     sourceName: p.name,
+    pm: p.powerMult || 1,
+    baseAtk: p.baseAtk || 0,
+    isHeartgrass: !!p.isHeartgrass,
     crit: Math.random() < (p.critChance || 0),
     pierce: p.pierceAmt || 0,
-    pierceLeft: (type === 'blaze') ? 2 : 0,
+    pierceLeft: (type === 'blaze') ? 2 : ((type === 'vortex') ? 3 : 0),
     pierceDone: false,
     pierced: []
   });
@@ -1581,6 +1588,8 @@ if (p.hasCharm) bt = 'charm';
             if (p.isSunGod) bt = 'sun';
             if (p.isMoonGod) bt = 'moon';
             if (p.isCorn) bt = 'corn';
+            if (p.isVortex) bt = 'vortex';
+            if (p.isHeartgrass) bt = Math.random() < 0.20 ? 'heart_soul' : 'heart_pearl';
 
             fireBullet(p, q.angle, q.damage, q.aoe, false, bt);
 
@@ -1628,6 +1637,8 @@ let nearest = null;
         else if (p.key === 'destroyer_super'){ bt = 'normal'; dmg = 400; }
         else if (p.key === 'poison_super'){ bt = 'poison'; dmg = 180; }
         else if (p.key === 'blaze_super'){ bt = 'blaze'; dmg = 400; }
+        else if (p.key === 'charm_super'){ bt = 'ult_charm'; dmg = 400; }
+        else if (p.key === 'fire_super'){ bt = 'ult_fire'; dmg = 500; }
         else {
           const r = Math.random();
           if (r < 0.25){ bt = 'ult_normal'; dmg = 80; }
@@ -1698,6 +1709,42 @@ else if (z.freezeVal >= t1) applyFreeze(z);
 }
 
 /* ==================== 子弹命中 ==================== */
+/* ==================== 蚀心瘴草 ==================== */
+function heartSealBurst(z, b, stacks){
+  const yin = spBuffs.heartYinluo, cap = yin ? 2 : 3, pm = b.pm || 1;
+  const base = yin ? 4000 : 2000, pct = yin ? 0.10 : 0.05;
+  let pending = stacks;
+  while (pending >= cap){
+    damageZombie(z, base * pm + pct * z.maxHp, z.x, z.y, b.sourceName, { trueDmg:true });
+    if (z.dead) return 0;
+    pending = pending - cap;
+  }
+  return pending;
+}
+function heartSealCheck(z, b){
+  const cap = spBuffs.heartYinluo ? 2 : 3;
+  if (z.heartSeal < cap) return;
+  let rem = heartSealBurst(z, b, z.heartSeal);
+  if (z.dead) return;
+  z.heartSeal = rem;
+  const yin = spBuffs.heartYinluo;
+  const r = Math.random();
+  let ns = 0;
+  if (yin){ if (r < 0.20) ns = 6; else if (r < 0.50) ns = 5; else ns = 4; }
+  else { if (r < 0.10) ns = 4; else if (r < 0.30) ns = 3; else if (r < 0.60) ns = 2; else ns = 1; }
+  z.heartSeal = heartSealBurst(z, b, ns);
+}
+function heartPearlBurst(z, b){
+  const pm = b.pm || 1;
+  const dmg = (1000 + 10 * (b.baseAtk || 0)) * pm;
+  effects.push({ type:'circle', x:z.x, y:z.y, r:0, maxR:50, life:350, maxLife:350, color:'#c060ff' });
+  for (let i = 0; i < zombies.length; i++){
+    const o = zombies[i];
+    if (o.dead || o.isCharmed) continue;
+    if (Math.hypot(o.x - z.x, o.y - z.y) < 50) damageZombie(o, dmg, o.x, o.y, b.sourceName);
+  }
+}
+
 function onBulletHit(b, z){
   if (!z || z.dead || z.isCharmed) return;
 
@@ -1765,7 +1812,34 @@ function onBulletHit(b, z){
   /* ---- 毒系：叠蒜毒 + 生瘴 ---- */
   if (b.type === 'poison'){
     z.poisonStack = (z.poisonStack || 0) + 1;
-spawnPoisonCloud(z, b.sourceName);
+    spawnPoisonCloud(z, b.sourceName);
+  }
+
+  /* ---- 卷涡弩炮：命中原地生成螺旋，最多 5 个 ---- */
+  if (b.type === 'vortex'){
+    if (spirals.length < 5) spirals.push({ x:b.x, y:b.y, r:40, life:2000, tick:0, dmg:50, src:b.sourceName, pm:b.pm || 1 });
+  }
+
+  /* ---- 蚀心瘴草：瘴珠 / 瘴魄 / 瘴印 ---- */
+  if (b.isHeartgrass){
+    z.heartOwnerName = b.sourceName;
+    const sealCap = spBuffs.heartYinluo ? 2 : 3;
+    if (b.type === 'heart_pearl'){
+      if (z.heartDu > 0){ heartPearlBurst(z, b); z.heartDu = 0; }
+      else z.heartDu = 1;
+    } else {
+      /* 带瘴敌人下次被本植物（任意子弹）打中立即毒爆 */
+      if (z.heartDu > 0){ heartPearlBurst(z, b); z.heartDu = 0; }
+    }
+    if (b.type === 'heart_soul'){
+      z.heartMark = Math.min(10, z.heartMark + 1);
+      z.heartSeal = Math.min(sealCap, z.heartSeal + 1);
+    }
+    const sealChance = spBuffs.heartYinluo ? 0.20 : 0.075;
+    if (Math.random() < sealChance){
+      z.heartSeal = Math.min(sealCap, z.heartSeal + 1);
+    }
+    heartSealCheck(z, b);
   }
 
   /* ---- 玉米：75% 黄油 / 25% 黑洞 ---- */
@@ -1782,6 +1856,11 @@ spawnPoisonCloud(z, b.sourceName);
         owner: null, fromYaochen: false, fromCorn: true, maxed: false, lockTimer: 0
       });
     }
+  }
+
+  /* ---- 太阳神：每次命中僵尸 +25 阳光 ---- */
+  if (b.type === 'sun'){
+    sun += 25;
   }
 
   /* ---- 太阳神：阳光溢出转伤害 ---- */
@@ -1855,11 +1934,11 @@ function spawnPoisonCloud(z, src){
 }
 
 function updatePoisons(dt){
-  for (let i = 0; i < poisons.length; i++){
+  for (let i = poisons.length - 1; i >= 0; i--){
     const c = poisons[i];
     c.tick += dt;
 
-    /* 有僵尸则扩大，无僵尸缓慢衰减 */
+    /* 范围内是否有僵尸 */
     let hasZ = false;
     for (let j = 0; j < zombies.length; j++){
       const z = zombies[j];
@@ -1869,22 +1948,43 @@ function updatePoisons(dt){
         break;
       }
     }
-    if (hasZ){
-      c.r = Math.min(300, c.r + 30 * dt / 1000);
-    } else {
-      c.stacks = Math.min(60, c.stacks + 5 * dt / 1000);
-      c.r = Math.min(300, c.r + 20 * dt / 1000);
+    /* 范围内无僵尸：毒瘴立即消失（消失后可再生成新的，同时存在上限仍为 2） */
+    if (!hasZ){
+      poisons.splice(i, 1);
+      continue;
     }
+
+    c.r = Math.min(300, c.r + 30 * dt / 1000);
 
     if (c.tick >= 250){
       c.tick = 0;
       const poisonPower = 1 + 0.6 * getBuff('poison', 'power');
-const cloudDmg = 20 * c.stacks * poisonPower;
+      const cloudDmg = 20 * c.stacks * poisonPower;
       for (let j = 0; j < zombies.length; j++){
         const z = zombies[j];
         if (z.dead || z.isCharmed) continue;
         if (Math.hypot(z.x - c.x, z.y - c.y) < c.r){
           damageZombie(z, cloudDmg, z.x, z.y, '毒瘴');
+        }
+      }
+    }
+  }
+}
+
+/* ==================== 卷涡弩炮螺旋 ==================== */
+function updateSpirals(dt){
+  for (let i = spirals.length - 1; i >= 0; i--){
+    const s = spirals[i];
+    s.life -= dt;
+    if (s.life <= 0){ spirals.splice(i, 1); continue; }
+    s.tick += dt;
+    if (s.tick >= 20){
+      s.tick = 0;
+      for (let j = 0; j < zombies.length; j++){
+        const z = zombies[j];
+        if (z.dead || z.isCharmed) continue;
+        if (Math.hypot(z.x - s.x, z.y - s.y) < s.r){
+          damageZombie(z, s.dmg * s.pm, z.x, z.y, s.src);
         }
       }
     }
@@ -2058,7 +2158,13 @@ function updateZombies(dt){
 
     /* 训练模式木桩：原地不动、不咬人，每秒回 1 亿血 */
     if (z.isDummy){
-      z.hp = Math.min(z.maxHp, z.hp + z.regenPerSec * dt / 1000);
+      const attempt = z.regenPerSec * dt / 1000;
+      if (z.heartMark > 0 && spBuffs.heartFenyin){
+        /* 焚心蚀骨·禁疗：本次回血无效，按回血量 ×10% 转真伤反噬 */
+        damageZombie(z, attempt * 0.10, z.x, z.y, z.heartOwnerName || '蚀心瘴草', { trueDmg: true });
+      } else {
+        z.hp = Math.min(z.maxHp, z.hp + attempt);
+      }
       continue;
     }
 
@@ -2093,13 +2199,49 @@ if (z.bleedTick >= 500){
       }
     }
 
-    /* ---- 黑将军：每 3 秒移速+0.3、攻击翻倍封顶 12800 ---- */
+    /* ---- 黑将军：每 3 秒移速成长、攻击翻倍；亡魂将旗下全部成长翻倍 ---- */
     if (z.leader){
+      if (zombieBuffs.ghostBanner && !z.bannerBoosted){
+        z.bannerBoosted = true;
+        z.hp *= 2; z.maxHp *= 2; z.biteDmg *= 2; z.speedMult *= 2;
+      }
       z.leaderTimer -= dt;
       if (z.leaderTimer <= 0){
         z.leaderTimer = 3000;
-        z.speedMult += 0.3;
-        z.biteDmg = Math.min(12800, z.biteDmg * 2);
+        const spdAdd = zombieBuffs.ghostBanner ? 1.0 : 0.5;
+        z.speedMult = Math.min(6.0, z.speedMult + spdAdd);
+        const biteMul = zombieBuffs.ghostBanner ? 4 : 2;
+        z.biteDmg = Math.min(1000000, z.biteDmg * biteMul);
+      }
+    }
+
+    /* ---- 蚀心瘴记：每秒按层数流失最大生命（非真伤，吃减伤） ---- */
+    if (z.heartMark > 0){
+      z.heartMarkTick += dt;
+      if (z.heartMarkTick >= 1000){
+        z.heartMarkTick = 0;
+        const pct = spBuffs.heartFenyin ? 0.03 : 0.01;
+        const dmg = z.maxHp * pct * z.heartMark;
+        damageZombie(z, dmg, z.x, z.y, z.heartOwnerName || '蚀心瘴草');
+      }
+    }
+
+    /* ---- 黑机枪橄榄：每 0.1 秒发射铁豌豆打最近植物 ---- */
+    if (z.gunner){
+      z.gunTimer -= dt;
+      if (z.gunTimer <= 0){
+        z.gunTimer = 100;
+        let tp = null, nd = Infinity;
+        for (let pi = 0; pi < plants.length; pi++){
+          const p = plants[pi];
+          if (p.hp <= 0) continue;
+          const d = Math.hypot(p.x - z.x, p.y - z.y);
+          if (d < nd){ nd = d; tp = p; }
+        }
+        if (tp){
+          applyDamageToPlant(tp, 80, false);
+          effects.push({ type:'text', x:z.x, y:z.y-40, text:'铁豌豆', life:700, maxLife:700, color:'#aaa' });
+        }
       }
     }
 
@@ -2189,9 +2331,10 @@ if (p.hp <= 0 || p.noBlock) continue;
         if (z.leader && !target.isDefense && !target.noCrush && target.limitDmg === 0){
 convertPlantToZombie(target);
         } else if (z.leader && target.isDefense){
-          applyDamageToPlant(target, 12800 * dt / BITE_INTERVAL, false);
+          const leaderBite = Math.min(1000000, z.biteDmg) * dt / BITE_INTERVAL;
+          applyDamageToPlant(target, leaderBite, false);
           /* 荆棘护甲：反弹本次啃咬 50% 真实伤害 */
-          if (boughtOnce.thorn) damageZombie(z, 12800 * dt / BITE_INTERVAL * 0.5, z.x, z.y, '荆棘护甲', { trueDmg: true });
+          if (boughtOnce.thorn) damageZombie(z, leaderBite * 0.5, z.x, z.y, '荆棘护甲', { trueDmg: true });
         } else {
           applyDamageToPlant(target, finalDmg, false);
           /* 荆棘护甲：反弹本次啃咬 50% 真实伤害 */
@@ -2337,7 +2480,7 @@ function loop(now){
 
   if (buffs['ice_super']) buffs['ice_super'].freezeLv = spBuffs.coldSnap;
   if (buffs['destroyer_super']) buffs['destroyer_super'].boom = spBuffs.boomRoar;
-  ['super','ice_super','cherry_super','destroyer_super','poison_super','blaze_super'].forEach(function(k){
+  ['super','ice_super','cherry_super','destroyer_super','poison_super','blaze_super','charm_super','fire_super'].forEach(function(k){
     if (buffs[k]) buffs[k].ult = spBuffs.gunEssence;
   });
 
@@ -2358,8 +2501,10 @@ function loop(now){
   if (sunOrbLife > 0){ sunOrbLife -= dt; if (sunOrbLife < 0) sunOrbLife = 0; }
   if (moonOrbLife > 0){ moonOrbLife -= dt; if (moonOrbLife < 0) moonOrbLife = 0; }
 
-  /* 机制 C：太阳在场每秒扣 250 阳光，最低锁 15000 */
-
+  /* 太阳在场：每秒 +150 阳光；仅当阳光超过 15000 才扣 250/秒并伤害翻倍 */
+  if (sunCount > 0){
+    sun += 150 * sunCount * dt / 1000;
+  }
   if (sunCount > 0 && sun > SUN_CAP){
     sun = Math.max(SUN_CAP, sun - 250 * sunCount * dt / 1000);
   }
@@ -2381,6 +2526,7 @@ function loop(now){
         const z = zombies[i];
         if (z.dead || z.isCharmed) continue;
         damageZombie(z, baseSunDmg, z.x, z.y, '太阳神', { trueDmg: true });
+        sun += 25; /* 太阳每次命中僵尸 +25 阳光 */
       }
     }
   } else {
@@ -2392,7 +2538,7 @@ function loop(now){
     timerMoon = (timerMoon || 0) + dt;
 if (timerMoon >= 1000){
       timerMoon = 0;
-      let heal = 100 * moonCount;
+      let heal = 500 * moonCount;
       if (hasGold) heal *= 2;
       if (hasSunCreate) heal *= 3;
       if (sunCount > 0) heal *= 2;
@@ -2414,6 +2560,7 @@ if (timerMoon >= 1000){
   updatePlants(dt);
   updateBlackholes(dt);
   updatePoisons(dt);
+  updateSpirals(dt);
 
   /* ---------- 子弹飞行与碰撞 ---------- */
   for (let i = 0; i < bullets.length; i++){
@@ -2576,7 +2723,9 @@ if (won){
   document.getElementById('result').style.display = 'block';
 }
 /* ==================== 强化面板 ==================== */
+let buffBtnMap = {};
 function buildBuffPanel(buffLayout, updateNextBtn){
+  buffBtnMap = {};
   selectedRoles.forEach(function(rk){
     const t = PLANT_TEMPLATES[rk];
     const col = document.createElement('div');
@@ -2595,17 +2744,20 @@ function buildBuffPanel(buffLayout, updateNextBtn){
       hp: '生命 +40%'
     };
 
+    const entry = { buttons: {}, opt: null };
     let selectedBtn = null;
 
     opts.forEach(function(opt){
       const b = document.createElement('button');
       b.textContent = names[opt];
+      entry.buttons[opt] = b;
       b.onclick = function(){
         pendingBuffs = pendingBuffs.filter(function(p){ return p.target !== rk; });
         if (selectedBtn === b){
           b.style.background = '#3a7bd5';
           b.style.color = '#fff';
           selectedBtn = null;
+          entry.opt = null;
         } else {
           if (selectedBtn){
             selectedBtn.style.background = '#3a7bd5';
@@ -2614,6 +2766,7 @@ function buildBuffPanel(buffLayout, updateNextBtn){
           selectedBtn = b;
           b.style.background = '#f5c542';
           b.style.color = '#222';
+          entry.opt = opt;
           pendingBuffs.push({ type: opt, target: rk });
         }
         updateNextBtn();
@@ -2621,8 +2774,50 @@ function buildBuffPanel(buffLayout, updateNextBtn){
       col.appendChild(b);
     });
 
+    buffBtnMap[rk] = entry;
     buffLayout.appendChild(col);
   });
+}
+
+/* 保存 / 套用最佳选择（localStorage，try/catch 兜底） */
+function saveBestBuffs(){
+  const data = pendingBuffs.map(function(b){ return { type:b.type, target:b.target }; });
+  try {
+    localStorage.setItem('pvz_best_buffs', JSON.stringify(data));
+    alert('已保存当前最佳选择。');
+  } catch (e){
+    alert('当前环境无法本地保存，选择未保存。');
+  }
+}
+function applyBestBuffs(){
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem('pvz_best_buffs') || 'null'); } catch (e){ data = null; }
+  if (!data || !data.length){ alert('还没有保存过最佳选择。'); return; }
+  pendingBuffs = [];
+  Object.keys(buffBtnMap).forEach(function(rk){
+    const e = buffBtnMap[rk];
+    Object.keys(e.buttons).forEach(function(opt){
+      const b = e.buttons[opt];
+      b.style.background = '#3a7bd5';
+      b.style.color = '#fff';
+    });
+  });
+  data.forEach(function(b){
+    const e = buffBtnMap[b.target];
+    if (!e || !e.buttons[b.type]) return;
+    pendingBuffs.push({ type:b.type, target:b.target });
+    const btn = e.buttons[b.type];
+    btn.style.background = '#f5c542';
+    btn.style.color = '#222';
+  });
+  const nb = document.getElementById('nextRoundBtn');
+  if (nb) nb.className = pendingBuffs.length ? 'nextBtn enabled' : 'nextBtn disabled';
+  if (pendingBuffs.length){
+    alert('已套用最佳选择，进入下一回合。');
+    setTimeout(function(){ tryNextRound(); }, 150);
+  } else {
+    alert('套用的最佳选择为空。');
+  }
 }
 
 /* ==================== 商店 ==================== */
@@ -2769,6 +2964,20 @@ function renderShop(){
       score -= 15000; spBuffs.yaoRuin = true; renderShop();
     });
   }
+
+  /* 蚀心瘴草专属词条 */
+  if (hasRole('heartgrass')){
+    if (spBuffs.heartFenyin) addBtn('焚心蚀骨', null, true, null);
+    else addBtn('焚心蚀骨 (15000)', '#7a2a4a', false, function(){
+      if (score < 15000){ alert('积分不足！'); return; }
+      score -= 15000; spBuffs.heartFenyin = true; renderShop();
+    });
+    if (spBuffs.heartYinluo) addBtn('印落瘴爆', null, true, null);
+    else addBtn('印落瘴爆 (15000)', '#4a2a7a', false, function(){
+      if (score < 15000){ alert('积分不足！'); return; }
+      score -= 15000; spBuffs.heartYinluo = true; renderShop();
+    });
+  }
 }
 
 function buyShopItem(id){
@@ -2827,6 +3036,28 @@ function render(){
     ctx.textAlign = 'center';
     ctx.fillText(c.stacks + '层', c.x, c.y + 4);
 ctx.textAlign = 'left';
+  }
+
+  /* ---- 卷涡弩炮螺旋 ---- */
+  for (let i = 0; i < spirals.length; i++){
+    const s = spirals[i];
+    const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r);
+    g.addColorStop(0, 'rgba(96,208,255,0.30)');
+    g.addColorStop(1, 'rgba(40,100,140,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(120,220,255,0.6)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    const rot = Date.now() / 300;
+    for (let k = 0; k < 3; k++){
+      const a0 = rot + k * (Math.PI * 2 / 3);
+      ctx.moveTo(s.x + Math.cos(a0) * 8, s.y + Math.sin(a0) * 8);
+      ctx.lineTo(s.x + Math.cos(a0) * s.r, s.y + Math.sin(a0) * s.r);
+    }
+    ctx.stroke();
   }
 
   /* ---- 黑洞：黄底 + 中间半黑，不旋转 ---- */
@@ -2911,6 +3142,9 @@ else if (b.type.indexOf('poison') >= 0) ctx.fillStyle = '#80ff80';
     else if (b.type === 'sun') ctx.fillStyle = '#ffdd44';
     else if (b.type === 'moon') ctx.fillStyle = '#a0c0ff';
     else if (b.type === 'corn') ctx.fillStyle = '#e0c020';
+    else if (b.type === 'heart_pearl') ctx.fillStyle = '#c040e0';
+    else if (b.type === 'heart_soul') ctx.fillStyle = '#7010a0';
+    else if (b.type === 'vortex') ctx.fillStyle = '#60d0ff';
     else ctx.fillStyle = b.color;
     ctx.fill();
     ctx.strokeStyle = b.big ? '#ffdd44' : '#fff';
@@ -3093,19 +3327,18 @@ ctx.font = 'bold 12px sans-serif';
   if (moonOrbLife > 0) drawOrbIcon(W/2 + 70, iconBaseY, 22, false, moonOrbLife);
 
 
-  /* ---- 左侧面板（游玩数值，字号放大 50%：21 / 18 / 16） ---- */
-  /* 面板从顶栏下方开始，避免大号按钮盖住数值 */
+  /* ---- 左右游玩数值面板（隐藏面板开关控制显隐；字号 ×1.2） ---- */
+  if (settings.showDetails){
   const PANEL_TOP = 92;
   const px = PAD + 8, py = PANEL_TOP, pw = panelW();
-  const fL = 21, fM = 18, fS = 16;
-  const lhL = 28, lhM = 25, lhS = 22;
+  const fL = 25, fM = 22, fS = 19;
+  const lhL = 34, lhM = 30, lhS = 26;
 
   /* 先把要画的行收集起来，再按行数算面板高度，字变大也不会溢出框外 */
   const lines = [];
   lines.push({ t: trainingMode ? '训练模式' : ('第 ' + round + ' 回合'), f:'bold ' + fL + 'px sans-serif', c:'#f5c542', h:lhL });
   if (trainingMode){
     lines.push({ t: '木桩 10 亿血', f:'bold ' + fM + 'px sans-serif', c:'#88ff88', h:lhM });
-    lines.push({ t: '每秒回 1 亿', f: fS + 'px sans-serif', c:'#88ff88', h:lhS });
   } else {
     lines.push({ t: '积分: ' + score, f:'bold ' + fM + 'px sans-serif', c:'#88ff88', h:lhM });
     lines.push({ t: '阳光: ' + Math.floor(sun), f:'bold ' + fM + 'px sans-serif', c:'#88ff88', h:lhM });
@@ -3161,28 +3394,38 @@ ctx.font = 'bold 12px sans-serif';
     ctx.fillText(L.t, px + 10, ly);
   }
 
-  /* ---- 右侧僵尸面板（字号放大 50%） ---- */
+  /* ---- 右侧僵尸面板（减伤统一显示在僵尸方门框内） ---- */
   const zw = panelW(), zx = W - PAD - 8 - zw, zy = PANEL_TOP;
   const visibleZ = zombies.filter(function(z){ return !z.dead && !z.isCharmed; });
-  const zh = Math.max(120, 52 + visibleZ.length * 34);
+  const obsAlive = zombies.some(function(z){ return z.obsidianLeader && !z.dead; });
+  let otherRed = 0;
+  visibleZ.forEach(function(z){ if (z.giant === 'red') otherRed += 0.10; });
+  const totalRed = obsAlive ? Math.min(0.99, 0.9 + otherRed / 10) : otherRed;
+  const zh = Math.max(120, 52 + visibleZ.length * 34 + 26);
   ctx.fillStyle = 'rgba(0,0,0,0.78)';
-ctx.fillRect(zx, zy, zw, zh);
+  ctx.fillRect(zx, zy, zw, zh);
   ctx.strokeStyle = '#555';
   ctx.lineWidth = 1;
   ctx.strokeRect(zx, zy, zw, zh);
   ctx.fillStyle = '#b090c0';
-  ctx.font = 'bold 21px sans-serif';
+  ctx.font = 'bold 25px sans-serif';
   ctx.fillText('敌方僵尸', zx + 10, zy + 28);
 
   let zly = zy + 52;
+  if (totalRed > 0){
+    ctx.fillStyle = '#ff9090';
+    ctx.font = '19px sans-serif';
+    ctx.fillText('减伤: ' + Math.round(totalRed * 100) + '%', zx + 10, zly);
+    zly += 24;
+  }
   for (let i = 0; i < visibleZ.length; i++){
     const z = visibleZ[i];
     const total = z.hp + z.layers.reduce(function(s, L){ return s + L.hp; }, 0) + z.leaderArmor;
     ctx.fillStyle = z.isDummy ? '#ffdd88' : '#ccc';
-    ctx.font = 'bold 18px sans-serif';
+    ctx.font = 'bold 22px sans-serif';
     ctx.fillText(z.name, zx + 10, zly);
     zly += 24;
-    ctx.font = '16px sans-serif';
+    ctx.font = '19px sans-serif';
     ctx.fillStyle = '#aaa';
     ctx.fillText(fmt(total), zx + 10, zly);
     zly += 22;
@@ -3192,6 +3435,7 @@ ctx.fillRect(zx, zy, zw, zh);
       zly += 22;
     }
     zly += 6;
+  }
   }
 
   /* ---- 训练模式 HUD ---- */
