@@ -57,6 +57,27 @@ document.addEventListener('DOMContentLoaded', function(){
   if (cancel) cancel.onclick = function(){ closeConfirm(); };
 });
 
+/* ===== 轻提示：不用原生 alert，原生弹窗会强制退出全屏，且要手动点掉 ===== */
+/* 注意：上面把 getElementById 改成了「找不到就返回空壳」，所以提示节点必须自己抱引用，
+   不能靠 getElementById 去取，否则拿到空壳、挂到 body 上也不生效 */
+let toastEl = null;
+function notify(msg){
+  if (!toastEl){
+    toastEl = document.createElement('div');
+    toastEl.id = 'toastMsg';
+    toastEl.style.cssText = 'position:fixed;left:50%;top:11%;transform:translateX(-50%);' +
+      'width:max-content;' +
+      'background:rgba(16,20,16,.95);color:#fff;border:1px solid #4a8;border-radius:12px;' +
+      'padding:10px 18px;font-size:18px;line-height:1.35;max-width:86vw;text-align:center;' +
+      'z-index:9999;pointer-events:none;opacity:0;transition:opacity .18s;';
+    document.body.appendChild(toastEl);
+  }
+  toastEl.textContent = msg;
+  toastEl.style.opacity = '1';
+  clearTimeout(toastEl._t);
+  toastEl._t = setTimeout(function(){ toastEl.style.opacity = '0'; }, 1700);
+}
+
 /* ===== 全屏：禁双击缩放，再点退出 ===== */
 function toggleFullscreen(){
   if (document.fullscreenElement || document.webkitFullscreenElement){
@@ -145,12 +166,12 @@ const CODEX = [
     items: [
       { name: '毁灭机枪', desc: [
         '· 面板：300 血 / 2 秒一组 / 4 发 / 单发 400。',
-        '· 大弹：每第 16 发变成超大弹，2500 × 力量，爆炸半径 70。',
+        '· 大弹：每第 16 发变成超大弹，2500 × 力量，爆炸半径 100。',
         '· 代价：打完大弹清空当前弹组，强制休息 4 秒（战术充能减到 2 秒）。'
       ]},
       { name: '樱桃机枪', desc: [
         '· 面板：300 血 / 2 秒一组 / 4 发 / 单发 600，每发范围爆炸。',
-        '· 爆炸半径 35，溅射伤害与本体相同，不衰减；力量成长 80%/层。'
+        '· 爆炸半径 70，溅射伤害与本体相同，不衰减；力量成长 80%/层。'
       ]},
       { name: '魅惑机枪', desc: [
         '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 80。',
@@ -354,7 +375,7 @@ function openCodex(){
   if (!document.querySelector('#codexScreen')) return;
   const tabs = document.getElementById('codexTabs');
   const body = document.getElementById('codexBody');
-  if (!tabs || !body){ alert('图鉴容器不存在，检查 index.html 是否加了 codexScreen'); return; }
+  if (!tabs || !body){ notify('图鉴容器不存在，检查 index.html 是否加了 codexScreen'); return; }
 
   tabs.innerHTML = '';
   for (let i = 0; i < CODEX.length; i++){
@@ -552,7 +573,7 @@ function toggleRole(k, d){
       document.getElementById('startBtn').style.display = selectedRoles.length ? 'inline-block' : 'none';
     });
   } else {
-    if (selectedRoles.length >= max){ alert('最多只能选 ' + max + ' 个植物！'); return; }
+    if (selectedRoles.length >= max){ notify('最多只能选 ' + max + ' 个植物！'); return; }
     openConfirm('确定加入【' + t.name + '】？', function(){
       selectedRoles.push(k);
       const el = document.getElementById('role_' + k);
@@ -776,7 +797,7 @@ function migrateSave(st, ver){
 
 function applySaveState(st){
   if (!st || !Array.isArray(st.ro) || st.ro.length === 0){
-    alert('存档码里没有可用的植物数据（可能不是本游戏的存档），已退回开始界面。');
+    notify('存档码里没有可用的植物数据（可能不是本游戏的存档），已退回开始界面。');
     forceExitToMenu();
     return;
   }
@@ -857,16 +878,16 @@ function copySaveCode(){
   ta.setSelectionRange(0, ta.value.length);
   let ok = false;
   try { ok = document.execCommand('copy'); } catch (e){ ok = false; }
-  if (ok){ alert('已复制到剪贴板。'); return; }
+  if (ok){ notify('已复制到剪贴板。'); return; }
   if (navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(ta.value).then(function(){
-      alert('已复制到剪贴板。');
+      notify('已复制到剪贴板。');
     }, function(){
-      alert('手机不允许自动复制，请长按文本框全选后手动复制。');
+      notify('手机不允许自动复制，请长按文本框全选后手动复制。');
     });
     return;
   }
-  alert('手机不允许自动复制，请长按文本框全选后手动复制。');
+  notify('手机不允许自动复制，请长按文本框全选后手动复制。');
 }
 function exitAfterSave(){ forceExitToMenu(); }
 function exitWithoutSave(){ forceExitToMenu(); }
@@ -881,10 +902,10 @@ function openImport(){
 function closeImport(){ document.getElementById('importModal').style.display = 'none'; }
 function doImportCode(){
   const raw = document.getElementById('importCode').value;
-  if (!raw || !raw.trim()){ alert('请先粘贴存档码。'); return; }
+  if (!raw || !raw.trim()){ notify('请先粘贴存档码。'); return; }
   const st = decodeSave(raw);
   if (!st){
-    alert('存档码无效或复制不完整，请重新复制整串再试。');
+    notify('存档码无效或复制不完整，请重新复制整串再试。');
     return;
   }
   closeImport();
@@ -898,7 +919,7 @@ function tryNextRound(){
     return;
   }
   if (pendingBuffs.length === 0){
-    alert('至少选择一个强化！');
+    notify('至少选择一个强化！');
     return;
   }
   pendingBuffs.forEach(function(b){
@@ -1875,7 +1896,7 @@ function onBulletHit(b, z){
 
   /* ---- AOE ---- */
   if (b.aoe || b.big || b.type === 'cherry'){
-    const radius = (b.big ? 70 : 35) * (boughtOnce.explosive ? 1.5 : 1);
+    const radius = (b.big ? 100 : 70) * (boughtOnce.explosive ? 1.5 : 1);
     let aoeDmg = b.damage;
     if (hasForce && b.sourceName && b.sourceName.indexOf('樱桃') >= 0) aoeDmg *= 4;
 effects.push({
@@ -1978,12 +1999,15 @@ function updateSpirals(dt){
     s.life -= dt;
     if (s.life <= 0){ spirals.splice(i, 1); continue; }
     s.tick += dt;
-    if (s.tick >= 20){
-      s.tick = 0;
+    /* 每 0.02 秒一跳；余数保留，避免每帧丢弃零点几毫秒导致实际间隔被拉长 */
+    while (s.tick >= 20){
+      s.tick -= 20;
       for (let j = 0; j < zombies.length; j++){
         const z = zombies[j];
         if (z.dead || z.isCharmed) continue;
-        if (Math.hypot(z.x - s.x, z.y - s.y) < s.r){
+        /* 判定「僵尸身体与螺旋圆相交」，而不是僵尸中心必须在圆内：
+           子弹是在僵尸外壳处命中的，中心距命中点本来就是 z.r+7，只判中心必然打空 */
+        if (Math.hypot(z.x - s.x, z.y - s.y) < s.r + z.r){
           damageZombie(z, s.dmg * s.pm, z.x, z.y, s.src);
         }
       }
@@ -2666,7 +2690,7 @@ function maybeOfferScoreBoost(container){
   btn.textContent = '2000 积分购买';
   btn.style.cssText = 'margin-top:10px;padding:6px 18px;background:#f5c542;border:none;border-radius:6px;cursor:pointer;font-weight:bold;';
   btn.onclick = function(){
-    if (score < 2000){ alert('积分不足！'); return; }
+    if (score < 2000){ notify('积分不足！'); return; }
     score -= 2000;
     scoreBoost = 5;
     offer.remove();
@@ -2784,15 +2808,15 @@ function saveBestBuffs(){
   const data = pendingBuffs.map(function(b){ return { type:b.type, target:b.target }; });
   try {
     localStorage.setItem('pvz_best_buffs', JSON.stringify(data));
-    alert('已保存当前最佳选择。');
+    notify('已保存当前最佳选择。');
   } catch (e){
-    alert('当前环境无法本地保存，选择未保存。');
+    notify('当前环境无法本地保存，选择未保存。');
   }
 }
 function applyBestBuffs(){
   let data = null;
   try { data = JSON.parse(localStorage.getItem('pvz_best_buffs') || 'null'); } catch (e){ data = null; }
-  if (!data || !data.length){ alert('还没有保存过最佳选择。'); return; }
+  if (!data || !data.length){ notify('还没有保存过最佳选择。'); return; }
   pendingBuffs = [];
   Object.keys(buffBtnMap).forEach(function(rk){
     const e = buffBtnMap[rk];
@@ -2813,10 +2837,11 @@ function applyBestBuffs(){
   const nb = document.getElementById('nextRoundBtn');
   if (nb) nb.className = pendingBuffs.length ? 'nextBtn enabled' : 'nextBtn disabled';
   if (pendingBuffs.length){
-    alert('已套用最佳选择，进入下一回合。');
-    setTimeout(function(){ tryNextRound(); }, 150);
+    /* 不再自动跳下一回合：自动跳会关掉强化面板、打断操作
+       套用后留在面板里，玩家自己点「进入下一回合」 */
+    notify('已套用最佳选择（' + pendingBuffs.length + ' 项）');
   } else {
-    alert('套用的最佳选择为空。');
+    notify('套用的最佳选择为空。');
   }
 }
 
@@ -2873,7 +2898,7 @@ function renderShop(){
   if (hasAnySuper()){
     if (spBuffs.gunEssence >= 10) addBtn('机枪本色 10/10', null, true, null);
     else addBtn('机枪本色 ' + spBuffs.gunEssence + '/10 (500)', '#a050a0', false, function(){
-      if (score < 500){ alert('积分不足！'); return; }
+      if (score < 500){ notify('积分不足！'); return; }
       score -= 500; spBuffs.gunEssence++; renderShop();
     });
   }
@@ -2882,13 +2907,13 @@ function renderShop(){
   if (hasRole('ice_super')){
     if (spBuffs.coldSnap >= 10) addBtn('气温骤降 10/10', null, true, null);
     else addBtn('气温骤降 ' + spBuffs.coldSnap + '/10 (500)', '#2070c0', false, function(){
-      if (score < 500){ alert('积分不足！'); return; }
+      if (score < 500){ notify('积分不足！'); return; }
       score -= 500; spBuffs.coldSnap++; renderShop();
     });
 
     if (spBuffs.absoluteZero) addBtn('绝对零度', null, true, null);
     else addBtn('绝对零度 (20000)', '#40a0e0', false, function(){
-      if (score < 20000){ alert('积分不足！'); return; }
+      if (score < 20000){ notify('积分不足！'); return; }
       score -= 20000; spBuffs.absoluteZero = true; renderShop();
     });
   }
@@ -2897,7 +2922,7 @@ function renderShop(){
   if (hasRole('destroyer_super')){
     if (spBuffs.boomRoar >= 4) addBtn('爆炸轰鸣 4/4', null, true, null);
     else addBtn('爆炸轰鸣 ' + spBuffs.boomRoar + '/4 (15000)', '#7030a0', false, function(){
-      if (score < 15000){ alert('积分不足！'); return; }
+      if (score < 15000){ notify('积分不足！'); return; }
       score -= 15000; spBuffs.boomRoar++; renderShop();
     });
   }
@@ -2906,7 +2931,7 @@ function renderShop(){
   if (hasRole('cherry_super')){
     if (spBuffs.bruteForce) addBtn('力大砖飞', null, true, null);
     else addBtn('力大砖飞 (30000)', '#c03030', false, function(){
-      if (score < 30000){ alert('积分不足！'); return; }
+      if (score < 30000){ notify('积分不足！'); return; }
       score -= 30000; spBuffs.bruteForce = true; renderShop();
     });
   }
@@ -2915,7 +2940,7 @@ function renderShop(){
   if (hasRole('super') || hasRole('blaze_super')){
     if (spBuffs.brotherGlory) addBtn('大哥荣耀', null, true, null);
     else addBtn('大哥荣耀 (25000)', '#c08000', false, function(){
-      if (score < 25000){ alert('积分不足！'); return; }
+      if (score < 25000){ notify('积分不足！'); return; }
       score -= 25000; spBuffs.brotherGlory = true; renderShop();
     });
   }
@@ -2924,13 +2949,13 @@ function renderShop(){
   if (hasRole('sun_god') || hasRole('moon_god')){
     if (spBuffs.humanSun) addBtn('人造太阳', null, true, null);
     else addBtn('人造太阳 (15000)', '#c09020', false, function(){
-      if (score < 15000){ alert('积分不足！'); return; }
+      if (score < 15000){ notify('积分不足！'); return; }
       score -= 15000; spBuffs.humanSun = true; renderShop();
     });
 
     if (spBuffs.goldShine) addBtn('金光闪闪', null, true, null);
     else addBtn('金光闪闪 (20000)', '#c09020', false, function(){
-      if (score < 20000){ alert('积分不足！'); return; }
+      if (score < 20000){ notify('积分不足！'); return; }
       score -= 20000; spBuffs.goldShine = true; renderShop();
     });
   }
@@ -2939,13 +2964,13 @@ function renderShop(){
   if (hasRole('corn')){
     if (spBuffs.cornGreed) addBtn('玉米·无尽贪婪', null, true, null);
     else addBtn('玉米·无尽贪婪 (15000)', '#b08000', false, function(){
-      if (score < 15000){ alert('积分不足！'); return; }
+      if (score < 15000){ notify('积分不足！'); return; }
       score -= 15000; spBuffs.cornGreed = true; renderShop();
     });
 
     if (spBuffs.cornRuin) addBtn('玉米·万劫不复', null, true, null);
     else addBtn('玉米·万劫不复 (15000)', '#b08000', false, function(){
-      if (score < 15000){ alert('积分不足！'); return; }
+      if (score < 15000){ notify('积分不足！'); return; }
       score -= 15000; spBuffs.cornRuin = true; renderShop();
     });
   }
@@ -2954,13 +2979,13 @@ function renderShop(){
   if (hasRole('yaochen')){
     if (spBuffs.yaoGreed) addBtn('金蛋·无尽贪婪', null, true, null);
     else addBtn('金蛋·无尽贪婪 (15000)', '#5050c0', false, function(){
-      if (score < 15000){ alert('积分不足！'); return; }
+      if (score < 15000){ notify('积分不足！'); return; }
       score -= 15000; spBuffs.yaoGreed = true; renderShop();
     });
 
     if (spBuffs.yaoRuin) addBtn('金蛋·万劫不复', null, true, null);
     else addBtn('金蛋·万劫不复 (15000)', '#5050c0', false, function(){
-      if (score < 15000){ alert('积分不足！'); return; }
+      if (score < 15000){ notify('积分不足！'); return; }
       score -= 15000; spBuffs.yaoRuin = true; renderShop();
     });
   }
@@ -2969,12 +2994,12 @@ function renderShop(){
   if (hasRole('heartgrass')){
     if (spBuffs.heartFenyin) addBtn('焚心蚀骨', null, true, null);
     else addBtn('焚心蚀骨 (15000)', '#7a2a4a', false, function(){
-      if (score < 15000){ alert('积分不足！'); return; }
+      if (score < 15000){ notify('积分不足！'); return; }
       score -= 15000; spBuffs.heartFenyin = true; renderShop();
     });
     if (spBuffs.heartYinluo) addBtn('印落瘴爆', null, true, null);
     else addBtn('印落瘴爆 (15000)', '#4a2a7a', false, function(){
-      if (score < 15000){ alert('积分不足！'); return; }
+      if (score < 15000){ notify('积分不足！'); return; }
       score -= 15000; spBuffs.heartYinluo = true; renderShop();
     });
   }
@@ -2987,7 +3012,7 @@ function buyShopItem(id){
   const lv = shopBuffs[id] || 0;
   if (isOnce && boughtOnce[id]) return;
   if (!isOnce && lv >= item.limit) return;
-  if (score < item.cost){ alert('积分不足！'); return; }
+  if (score < item.cost){ notify('积分不足！'); return; }
   score -= item.cost;
   if (isOnce) boughtOnce[id] = true;
   else shopBuffs[id] = lv + 1;
