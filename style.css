@@ -6,65 +6,79 @@
   button, .choice, .back, .codex-tab{touch-action:manipulation}
 
   /* ===== 顶栏（按钮整体 ×1.6） ===== */
-  .topbar{position:fixed;top:8px;left:0;right:0;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:0 8px;z-index:10}
-  .topbar button{padding:26px 32px;border:none;border-radius:12px;cursor:pointer;background:#3a7bd5;color:#fff;font-size:43px;font-weight:bold;min-height:115px}
+  .topbar{position:fixed;top:8px;left:0;right:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 8px;z-index:10}
+  .topbar button{padding:15px 20px;border:none;border-radius:12px;cursor:pointer;background:#3a7bd5;color:#fff;font-size:26px;font-weight:bold;min-height:75px}
   .topbar button:hover{background:#5a9bf5}
 
   /* ===== 通用弹窗面板（row / 按钮 ×1.6） ===== */
   .panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#222;border:2px solid #555;border-radius:14px;padding:26px 24px;width:92vw;max-width:560px;max-height:88vh;overflow-y:auto;display:none;z-index:20}
-  .panel h2{margin:0 0 18px;color:#f5c542;font-size:32px;text-align:center}
-  .panel .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:22px 0;border-bottom:1px solid #333;font-size:40px}
-  .panel .row button{width:auto;white-space:nowrap;padding:22px 42px;border:none;border-radius:10px;background:#3a7bd5;color:#fff;font-size:40px;font-weight:bold;cursor:pointer;min-height:109px}
-  .panel button{margin-top:16px;width:100%;padding:30px;border:none;border-radius:10px;background:#3a7bd5;color:#fff;font-size:43px;font-weight:bold;cursor:pointer;min-height:122px}
+  .panel h2{margin:0 0 14px;color:#f5c542;font-size:24px;text-align:center}
+  .panel .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #333;font-size:28px}
+  .panel .row button{width:auto;white-space:nowrap;padding:13px 24px;border:none;border-radius:10px;background:#3a7bd5;color:#fff;font-size:26px;font-weight:bold;cursor:pointer;min-height:73px}
+  .panel button{margin-top:12px;width:100%;padding:20px;border:none;border-radius:10px;background:#3a7bd5;color:#fff;font-size:27px;font-weight:bold;cursor:pointer;min-height:79px}
   .panel button.danger{background:#a03030}
 
   /* ===== 开始界面（choice / startBtn ×1.6） ===== */
-  #startScreen{position:fixed;inset:0;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;overflow-y:auto;padding:20px}
-  #startScreen h1{font-size:40px;color:#f5c542;margin-bottom:10px;text-align:center}
-  #startScreen p{font-size:26px;color:#aaa;margin-bottom:18px;text-align:center}
-  #startScreen .choices{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;margin-bottom:22px}
-  #startScreen .choice{padding:38px 42px;border:2px solid #555;border-radius:14px;background:#2a2a2a;cursor:pointer;text-align:center;transition:.15s;min-width:230px;min-height:166px}
+  #startScreen{position:fixed;inset:0;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:safe center;z-index:50;overflow-y:auto;padding:20px}
+  #startScreen h1{font-size:30px;color:#f5c542;margin-bottom:10px;text-align:center}
+  #startScreen p{font-size:20px;color:#aaa;margin-bottom:18px;text-align:center}
+  #startScreen .choices{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-bottom:22px}
+  #startScreen .choice{padding:22px 18px;border:2px solid #555;border-radius:14px;background:#2a2a2a;cursor:pointer;text-align:center;transition:.15s;min-width:200px;min-height:110px}
+  /* 主界面两张入口卡片：窄屏并排一行，保证首屏两张都可见 */
+  #sideSelect .choices{width:100%;max-width:420px}
+  #sideSelect .choice{min-width:0;width:calc(50% - 7px)}
   #startScreen .choice:hover{border-color:#f5c542;background:#333}
   #startScreen .choice.selected{border-color:#f5c542;background:#3a3a2a}
-  #startScreen .choice h3{font-size:46px;margin-bottom:8px}
-  #startScreen .choice span{font-size:37px;color:#aaa}
-  #startScreen .startBtn{padding:35px 96px;border:none;border-radius:12px;background:#f5c542;color:#222;font-size:46px;font-weight:bold;cursor:pointer;display:none;min-height:128px}
-  .back{margin-top:20px;font-size:27px;color:#3a7bd5;cursor:pointer}
+  #startScreen .choice h3{font-size:29px;margin-bottom:6px}
+  #startScreen .choice span{font-size:20px;color:#aaa}
+  #startScreen .startBtn{padding:20px 53px;border:none;border-radius:12px;background:#f5c542;color:#222;font-size:29px;font-weight:bold;cursor:pointer;display:none;min-height:92px}
+  .back{margin-top:14px;font-size:20px;color:#3a7bd5;cursor:pointer}
 
   /* 困难模式行：勾选框 / 字号 / 内边距加大 */
-  #hardModeRow{margin:14px 0 18px;padding:18px 20px;font-size:30px;color:#ff8888;font-weight:bold;text-align:center;background:#261414;border:2px solid #6a2a2a;border-radius:12px;line-height:1.6}
-  #hardModeRow label{display:flex;align-items:center;justify-content:center;gap:14px}
-  #hardModeRow input[type=checkbox]{transform:scale(2.8);width:30px;height:30;margin-right:8px;accent-color:#f5c542}
+  #hardModeRow{margin:12px 0 16px;padding:14px 16px;font-size:22px;color:#ff8888;font-weight:bold;text-align:center;background:#261414;border:2px solid #6a2a2a;border-radius:12px;line-height:1.6}
+  #hardModeRow label{display:flex;align-items:center;justify-content:center;gap:12px}
+  #hardModeRow input[type=checkbox]{transform:scale(1.8);width:30px;height:30;margin-right:8px;accent-color:#f5c542}
 
   /* 选人搜索框 */
-  #roleSearch{display:block;width:92%;max-width:420px;margin:0 auto 16px;padding:18px 20px;font-size:30px;border:2px solid #555;border-radius:12px;background:#111;color:#eee;outline:none}
+  #roleSearch{display:block;width:92%;max-width:420px;margin:0 auto 12px;padding:13px 16px;font-size:22px;border:2px solid #555;border-radius:12px;background:#111;color:#eee;outline:none}
   #roleSearch:focus{border-color:#f5c542}
 
+  /* 选人页：固定全屏，标题/搜索在上，列表滚动，底部操作栏常驻 */
+  #roleSelect{position:fixed;inset:0;display:none;flex-direction:column;background:rgba(0,0,0,.94);z-index:51;padding:14px 14px 0;overflow:hidden}
+  #roleSelect h1{font-size:28px;color:#f5c542;text-align:center;margin-bottom:6px}
+  #roleSelect p{font-size:19px;color:#aaa;text-align:center;margin-bottom:10px}
+  #roleSelect #roleSearch{margin-bottom:10px}
+
   /* 选人列表：两列可滑动 */
-  .role-grid{display:grid !important;grid-template-columns:1fr 1fr;gap:14px;max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px}
-  .role-grid .choice{min-width:0;min-height:120px;padding:22px 14px}
-  .role-grid .choice h3{font-size:30px}
-  .role-grid .choice span{font-size:24px}
+  #roleSelect .role-grid{display:grid !important;grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:12px;flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:6px}
+  #roleSelect .role-grid .choice{min-width:0;max-width:100%;min-height:118px;height:auto;padding:12px 10px;display:flex;flex-direction:column;justify-content:center;gap:4px;overflow:hidden}
+  .role-grid .choice h3{font-size:21px;line-height:1.25;word-break:break-all}
+  .role-grid .choice span{font-size:17px;color:#aaa;line-height:1.2}
+
+  /* 选人页底部常驻操作栏 */
+  .role-actions{flex:0 0 auto;padding:12px 6px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;align-items:center}
+  .role-actions .startBtn{width:100%;max-width:420px;padding:20px 26px;border:none;border-radius:12px;background:#f5c542;color:#222;font-size:29px;font-weight:bold;cursor:pointer;min-height:92px;display:none}
+  .role-actions .back{margin-top:2px}
 
   /* ===== 结算 ===== */
   #result{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(20,20,20,.96);border:2px solid #f5c542;border-radius:14px;padding:24px 18px;text-align:center;display:none;z-index:30;width:94vw;max-width:720px;max-height:92vh;overflow-y:auto}
   #result h1{margin:0 0 18px;font-size:34px}
   .buff-layout{display:flex;gap:14px;justify-content:center;margin-top:16px;text-align:left;flex-wrap:wrap}
   .buff-col{background:#2a2a2a;border:1px solid #555;border-radius:12px;padding:16px;width:45%;min-width:150px;max-width:280px}
-  .buff-col h3{color:#f5c542;font-size:24px;margin-bottom:12px;text-align:center;border-bottom:1px solid #444;padding-bottom:8px}
-  .buff-col button{display:block;width:100%;padding:29px 13px;margin-bottom:10px;border:none;border-radius:10px;background:#3a7bd5;color:#fff;font-size:35px;font-weight:bold;cursor:pointer;min-height:102px}
+  .buff-col h3{color:#f5c542;font-size:20px;margin-bottom:10px;text-align:center;border-bottom:1px solid #444;padding-bottom:8px}
+  .buff-col button{display:block;width:100%;padding:18px 13px;margin-bottom:10px;border:none;border-radius:10px;background:#3a7bd5;color:#fff;font-size:23px;font-weight:bold;cursor:pointer;min-height:75px}
   .buff-col button:hover{background:#5a9bf5}
   .shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:820px;margin:0 auto}
-  .shop-grid button{width:100%;padding:26px 16px;border:none;border-radius:10px;background:#3a7bd5;color:#fff;font-size:32px;font-weight:bold;cursor:pointer;min-height:106px}
+  .shop-grid button{width:100%;padding:18px 13px;border:none;border-radius:10px;background:#3a7bd5;color:#fff;font-size:22px;font-weight:bold;cursor:pointer;min-height:77px}
   .shop-grid button.owned{background:#2a4a2a;color:#7f7}
   .shop-grid button:hover{filter:brightness(1.2)}
-  .nextBtn{margin-top:18px;padding:35px 90px;border:none;border-radius:12px;font-size:50px;font-weight:bold;cursor:pointer;transition:.2s;min-height:128px}
+  .nextBtn{margin-top:18px;padding:22px 62px;border:none;border-radius:12px;font-size:30px;font-weight:bold;cursor:pointer;transition:.2s;min-height:92px}
   .nextBtn.disabled{background:#555;color:#888;cursor:not-allowed}
   .nextBtn.enabled{background:#f5c542;color:#222;box-shadow:0 0 15px rgba(245,197,66,.6)}
 
   /* 最佳选择按钮 */
-  .best-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:16px 0}
-  .best-btn{padding:22px 30px;border:none;border-radius:12px;background:#6a3a9a;color:#fff;font-size:30px;font-weight:bold;cursor:pointer;min-height:84px}
+  .best-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+  .best-btn{padding:15px 22px;border:none;border-radius:12px;background:#6a3a9a;color:#fff;font-size:22px;font-weight:bold;cursor:pointer;min-height:66px}
   .best-btn:hover{filter:brightness(1.2)}
 
   /* ===== 伤害统计弹窗 ===== */
@@ -77,37 +91,37 @@
   #codexScreen{position:fixed;inset:0;background:#101210;z-index:70;display:none;flex-direction:column;padding:12px 12px 0}
   #codexScreen.show{display:flex}
   .codex-head{display:flex;align-items:center;gap:12px;padding:4px 2px 10px}
-  .codex-head h2{flex:1;text-align:center;color:#f5c542;font-size:32px}
-  .codex-close{padding:22px 38px;border:none;border-radius:12px;background:#3a7bd5;color:#fff;font-size:40px;font-weight:bold;cursor:pointer;min-height:106px}
+  .codex-head h2{flex:1;text-align:center;color:#f5c542;font-size:28px}
+  .codex-close{padding:14px 24px;border:none;border-radius:12px;background:#3a7bd5;color:#fff;font-size:26px;font-weight:bold;cursor:pointer;min-height:73px}
   .codex-tabs{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .codex-tabs::-webkit-scrollbar{display:none}
-  .codex-tab{flex:0 0 auto;white-space:nowrap;padding:22px 35px;border-radius:12px;background:#3a3a3a;color:#eee;border:2px solid #666;font-size:35px;font-weight:bold;cursor:pointer;min-height:99px}
+  .codex-tab{flex:0 0 auto;white-space:nowrap;padding:14px 22px;border-radius:12px;background:#3a3a3a;color:#eee;border:2px solid #666;font-size:26px;font-weight:bold;cursor:pointer;min-height:70px}
   .codex-tab.active{background:#f5c542;color:#222;border-color:#f5c542}
   #codexBody{flex:1;overflow-y:auto;text-align:left;padding:0 6px 40px;-webkit-overflow-scrolling:touch}
-  .codex-item{padding:16px 0 18px;border-bottom:1px dashed #2e2e2e}
+  .codex-item{padding:14px 0 16px;border-bottom:1px dashed #2e2e2e}
   .codex-item:last-child{border-bottom:none}
-  .codex-name{color:#ffdd88;font-size:38px;font-weight:bold;margin-bottom:8px}
-  .codex-line{font-size:34px;color:#c4c4c4;line-height:1.85}
+  .codex-name{color:#ffdd88;font-size:26px;font-weight:bold;margin-bottom:8px}
+  .codex-line{font-size:22px;color:#c4c4c4;line-height:1.75}
 
   /* ===== 存档 / 导入 / 确认 / 僵尸词条 弹窗 ===== */
   #saveModal,#importModal,#confirmModal,#zombieBuffModal{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:80;display:none;align-items:center;justify-content:center;padding:16px}
-  .save-box{background:#222;border:2px solid #f5c542;border-radius:16px;padding:24px 20px;width:94vw;max-width:560px;max-height:92vh;overflow-y:auto}
-  .save-box h3{color:#f5c542;font-size:30px;text-align:center;margin-bottom:14px}
-  .save-box p{font-size:22px;color:#bbb;line-height:1.7;margin-bottom:16px;text-align:left}
-  .save-box textarea{width:100%;height:150px;font-size:20px;line-height:1.5;padding:14px;border-radius:10px;border:2px solid #555;background:#111;color:#8f8;word-break:break-all;resize:none}
-  .bigbtn{display:block;width:100%;margin-top:14px;padding:32px;border:none;border-radius:12px;background:#f5c542;color:#222;font-size:43px;font-weight:bold;cursor:pointer;min-height:122px}
+  .save-box{background:#222;border:2px solid #f5c542;border-radius:16px;padding:20px 18px;width:94vw;max-width:560px;max-height:92vh;overflow-y:auto}
+  .save-box h3{color:#f5c542;font-size:24px;text-align:center;margin-bottom:14px}
+  .save-box p{font-size:19px;color:#bbb;line-height:1.7;margin-bottom:16px;text-align:left}
+  .save-box textarea{width:100%;height:130px;font-size:17px;line-height:1.5;padding:12px;border-radius:10px;border:2px solid #555;background:#111;color:#8f8;word-break:break-all;resize:none}
+  .bigbtn{display:block;width:100%;margin-top:12px;padding:20px;border:none;border-radius:12px;background:#f5c542;color:#222;font-size:27px;font-weight:bold;cursor:pointer;min-height:79px}
   .bigbtn.gray{background:#3a3a3a;color:#ddd}
   .bigbtn.blue{background:#3a7bd5;color:#fff}
-  .confirm-actions{display:flex;gap:14px}
+  .confirm-actions{display:flex;gap:12px}
   .confirm-actions .bigbtn{margin-top:0}
-  #zombieBuffOptions .zbuff-btn{display:block;width:100%;margin-top:14px;padding:26px 18px;border:none;border-radius:12px;background:#7a2a2a;color:#fff;font-size:30px;font-weight:bold;cursor:pointer;text-align:left;line-height:1.5;min-height:96px}
+  #zombieBuffOptions .zbuff-btn{display:block;width:100%;margin-top:12px;padding:20px 18px;border:none;border-radius:12px;background:#7a2a2a;color:#fff;font-size:22px;font-weight:bold;cursor:pointer;text-align:left;line-height:1.5;min-height:79px}
   #zombieBuffOptions .zbuff-btn:hover{filter:brightness(1.25)}
-  #zombieBuffOptions .zbuff-btn .zbuff-name{color:#ffdd88;font-size:32px;display:block;margin-bottom:6px}
+  #zombieBuffOptions .zbuff-btn .zbuff-name{color:#ffdd88;font-size:24px;display:block;margin-bottom:6px}
 
-  /* ===== 训练模式 HUD（字号 / 内边距 ×1.6） ===== */
+  /* ===== 训练模式 HUD ===== */
   #trainHud{position:fixed;left:8px;right:8px;bottom:16px;display:none;z-index:15}
   .train-row{display:flex;gap:10px;justify-content:center;align-items:stretch}
-  .train-cell{flex:1;background:rgba(0,0,0,.86);border:2px solid #f5c542;border-radius:14px;padding:12px 8px;text-align:center;min-width:0}
-  .train-label{font-size:30px;color:#bbb;margin-bottom:4px}
-  .train-value{font-size:48px;white-space:nowrap;color:#ffdd44;font-weight:bold;line-height:1.2;word-break:break-all}
-  #trainBack{display:block;margin:12px auto 0;padding:26px 64px;border:none;border-radius:12px;background:#3a3a3a;color:#ddd;font-size:40px;font-weight:bold;cursor:pointer;min-height:106px}
+  .train-cell{flex:1;background:rgba(0,0,0,.86);border:2px solid #f5c542;border-radius:14px;padding:10px 8px;text-align:center;min-width:0}
+  .train-label{font-size:20px;color:#bbb;margin-bottom:4px}
+  .train-value{font-size:32px;white-space:nowrap;color:#ffdd44;font-weight:bold;line-height:1.2;word-break:break-all}
+  #trainBack{display:block;margin:12px auto 0;padding:17px 44px;border:none;border-radius:12px;background:#3a3a3a;color:#ddd;font-size:24px;font-weight:bold;cursor:pointer;min-height:70px}

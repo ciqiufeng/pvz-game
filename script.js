@@ -118,7 +118,7 @@ const CODEX = [
         '· 积分暴涨：在基础奖励上再 +500%，第 10 轮后每轮 -10%，保底每轮 100。'
       ]},
       { name: '僵尸词条选择', desc: [
-        '· 第 9、18、27…（9 的倍数）回合结束进下一轮前，必须二选一。',
+        '· 第 9 回合结束进下一轮前弹出一次，二选一，选完整局生效，之后不再弹。',
         '· 亡魂将旗：黑将军所有属性翻倍、成长翻倍（移速 +1.0/3 秒、啃咬 ×4）。',
         '· 黑曜石巨人词条：黑曜石巨人在场时，给全场僵尸额外 +1000 护甲。'
       ]},
@@ -512,7 +512,7 @@ function sameGrid(a, b){ return Math.abs(a.x - b.x) < 62 && Math.abs(a.y - b.y) 
 function showRoleSelect(isTraining){
   trainingMode = !!isTraining;
   document.getElementById('sideSelect').style.display = 'none';
-  document.getElementById('roleSelect').style.display = 'block';
+  document.getElementById('roleSelect').style.display = 'flex';
   document.getElementById('roleTitle').textContent = trainingMode ? '训练模式' : '植物方';
   const hard = document.getElementById('hardModeCheckbox').checked;
   document.getElementById('roleDesc').textContent = trainingMode
@@ -892,8 +892,8 @@ function doImportCode(){
 }
 
 function tryNextRound(){
-  /* 第 9、18、27…（9 的倍数）回合结束前：必选一个僵尸词条才能继续 */
-  if (round % 9 === 0 && !zombieBuffPickedThisRound){
+  /* 僵尸词条只选一次：第 9 回合弹出，选完整局生效，之后不再弹，避免卡住进不了下一回合 */
+  if (round % 9 === 0 && !zombieBuffs.ghostBanner && !zombieBuffs.obsidianArmor){
     openZombieBuffModal();
     return;
   }
