@@ -26,7 +26,7 @@ const ZOMBIE_SPEED = 0.05, BULLET_SPEED = 0.6, BITE_INTERVAL = 1000, MIN_ATTACK_
 const SUN_CAP = 15000;
 
 let settings = { showDmgText:true, showHpBar:true, showDetails:true, showEffects:true };
-const SETTING_LABELS = { showDmgText:'伤害飘字', showEffects:'关闭特效', showHpBar:'头顶血条', showDetails:'隐藏面板' };
+const SETTING_LABELS = { showDmgText:'伤害飘字', showEffects:'特效', showHpBar:'头顶血条', showDetails:'面板' };
 function refreshSettingBtns(){
   Object.keys(SETTING_LABELS).forEach(function(k){
     const btn = document.getElementById('set_'+k);
@@ -122,11 +122,11 @@ function openZombieBuffModal(){
     b.className = 'zbuff-btn';
     b.innerHTML = '<span class="zbuff-name">' + o.name + '</span>' + o.desc;
     b.onclick = function(){
-      /* 点词条直接选中并进入下一轮，不再弹确认框 */
+      /* 点一个词条：选中记录、关掉弹窗、直接进入下一轮，不再连弹第二个 */
       zombieBuffs[o.id] = true;
       zombieBuffPickedThisRound = true;
       m.style.display = 'none';
-      tryNextRound();
+      advanceRound();
     };
     box.appendChild(b);
   });
@@ -844,6 +844,7 @@ function buildSaveState(){
     bf: buffs,
     sb: shopBuffs,
     bo: boughtOnce,
+    zb: zombieBuffs,
     sp: spBuffs,
     bt: scoreBoost,
     ga: godAvailable ? 1 : 0,
@@ -882,6 +883,7 @@ function migrateSave(st, ver){
     bf: (st.bf && typeof st.bf === 'object') ? st.bf : {},
     sb: (st.sb && typeof st.sb === 'object') ? st.sb : {},
     bo: (st.bo && typeof st.bo === 'object') ? st.bo : {},
+    zb: (st.zb && typeof st.zb === 'object') ? st.zb : {},
     sp: (st.sp && typeof st.sp === 'object') ? st.sp : {},
     bt: num(st.bt, 0),
     ga: st.ga ? 1 : 0,
@@ -927,6 +929,9 @@ function applySaveState(st){
     if (typeof spBuffs[k] === 'boolean') spBuffs[k] = !!st.sp[k];
     else spBuffs[k] = Math.max(0, Math.floor(st.sp[k] || 0));
   });
+
+  /* 僵尸词条选择随存档保留：读档后已选的不再重选 */
+  ZOMBIE_BUFF_DEFS.forEach(function(o){ zombieBuffs[o.id] = !!(st.zb && st.zb[o.id]); });
 
   /* 一次性机制标记 */
   godAvailable = !!st.ga;
