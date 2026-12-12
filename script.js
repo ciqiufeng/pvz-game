@@ -327,7 +327,14 @@ const CODEX = [
         '· 非防御植物一口秒杀并转化为铁桶黑橄榄高坚果；啃防御植物按当前啃咬伤害（封顶 100 万）结算，荆棘反伤同步。',
         '· 在场时其他僵尸各获得 400 护甲（亡魂将旗下翻倍为 800）；免疫死神之镰，冰冻叠值只吃 50%。'
       ]},
-      { name: '魅惑僵尸', desc: ['· 我方单位，240 血 / 啃 50，由魅惑机枪 5% 概率召唤，会主动攻击敌方僵尸。'] }
+      { name: '魅惑僵尸', desc: [
+        '· 我方单位，240 血 / 啃 50，由魅惑机枪基础 5% 概率召唤（可被「魅惑精通」提升，封顶 50%），会主动攻击敌方僵尸。',
+        '· 体型缩小至半径 5；场上普通魅惑僵尸攒满 50 只时会自动融合为 1 只特种魅惑僵尸。'
+      ]},
+      { name: '特种魅惑僵尸', desc: [
+        '· 由 50 只普通魅惑僵尸融合而成的特种单位，半径 20，打死即死、不会重生。',
+        '· 血量 = 50 只普通魅惑总血量 ×100；攻击力 = 单只普通魅惑攻击力 ×100，会主动攻击敌方僵尸。'
+      ]}
     ]
   },
 
@@ -472,7 +479,7 @@ giant_red:      { name:'红眼巨人', color:'#a02020', glow:'#ff6060', hp:60000
   black_general:  { name:'黑将军', color:'#111111', glow:'#f00', hp:96000, biteDmg:200, speedMult:1.5, r:ZOMBIE_R*2, leader:true, layers:[] },
   obsidian_leader:{ name:'究极黑曜石巨人', color:'#1a1a22', glow:'#6060ff', hp:48000, biteDmg:1800, speedMult:0.5, r:ZOMBIE_R*1.5, giant:'obsidian', obsidianLeader:true, dmgReduction:0.9, layers:[['黑曜石护甲','#3a3a5c',32000]] },
   olive_gunner:   { name:'黑机枪橄榄僵尸', color:'#2a2a2a', glow:'#777', hp:6000, biteDmg:100, speedMult:1.5625, gunner:true, layers:[] },
-  charmed:        { name:'魅惑僵尸', color:'#d050a0', glow:'#ff90d0', hp:240, biteDmg:50, isCharmed:true, r:22, layers:[] }
+  charmed:        { name:'魅惑僵尸', color:'#d050a0', glow:'#ff90d0', hp:240, biteDmg:50, isCharmed:true, r:5, layers:[] }
 };
 
 /* ==================== 全局状态 ==================== */
@@ -482,6 +489,7 @@ let gameOver = false, lastTime = 0, round = 1;
 let paused = false;
 let trainingMode = false;
 let runActive = false;
+let rafId = null;   /* 唯一的 rAF 循环句柄：重开/读档前先取消旧循环，防止多个循环叠加导致越玩越卡 */
 /* 训练模式统计：只算原始 DPS，不吃任何词条 */
 let trainStats = { elapsed: 0, last: 0 };
 let selectedRoles = [];
@@ -492,7 +500,7 @@ let score = 2000, sun = 2000;
 let isHardMode = false;
 let godAvailable = false, hasGod = false, hasForce = false, hasZero = false;
 let hasSunCreate = false, hasGold = false;
-let shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0 };
+let shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0, charmMastery:0 };
 let boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosive:false, scythe:false };
 
 /* 积分暴涨（前 5 轮随机出现，2000 积分购买）：0 = 没买；5 = 每轮多得 500% */
@@ -599,6 +607,8 @@ function askExit(){
   forceExitToMenu();
 }
 function forceExitToMenu(){
+  cancelAnimationFrame(rafId);
+  rafId = null;
   runActive = false;
   trainingMode = false;
   paused = false;
@@ -629,7 +639,7 @@ function resetRunState(roles, hard){
   hasZero = false;
   hasSunCreate = false;
   hasGold = false;
-  shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0 };
+  shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0, charmMastery:0 };
   boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosive:false, scythe:false };
   spBuffs = {
     gunEssence: 0, coldSnap: 0, boomRoar: 0,
@@ -661,7 +671,8 @@ document.getElementById('startScreen').style.display = 'none';
   runActive = true;
   paused = false;
   lastTime = performance.now();
-  requestAnimationFrame(loop);
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(loop);
 }
 /* ==================== 训练模式（木桩测原始 DPS） ==================== */
 const TRAIN_HP = 1e9;        /* 木桩 10 亿血 */
@@ -675,7 +686,8 @@ function startTraining(roles){
   runActive = true;
   paused = false;
   lastTime = performance.now();
-  requestAnimationFrame(loop);
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(loop);
 }
 
 function initTraining(){
@@ -852,7 +864,8 @@ function applySaveState(st){
   runActive = true;
   paused = false;
   lastTime = performance.now();
-  requestAnimationFrame(loop);
+  cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(loop);
 }
 
 /* ---- 存档弹窗 ---- */
@@ -1826,9 +1839,10 @@ function onBulletHit(b, z){
     });
   }
 
-  /* ---- 魅惑：5% 召唤 ---- */
+  /* ---- 魅惑：基础 5% 召唤；魅惑精通每级 +5%，封顶 50% ---- */
   if (b.type === 'charm' || b.type === 'ult_charm'){
-    if (Math.random() < 0.05){
+    const charmProb = Math.min(0.5, 0.05 + 0.05 * (shopBuffs.charmMastery || 0));
+    if (Math.random() < charmProb){
       const cz = makeZombieObj('charmed', z.x + (Math.random() - 0.5) * 30, z.y + (Math.random() - 0.5) * 30);
       cz.maxHp *= (1 + 0.05 * (round - 1));
       cz.hp = cz.maxHp;
@@ -2407,6 +2421,43 @@ convertPlantToZombie(target);
   }
 }
 
+/* 普通魅惑僵尸攒满 50 只 → 融合为 1 只特种魅惑僵尸：
+   血量 = 50 只总血量 ×100，攻击力 = 单只 ×100，半径 20，打死即死、不重生 */
+function checkCharmMerge(){
+  const normal = zombies.filter(function(z){ return !z.dead && z.isCharmed && !z.isSpecialCharm; });
+  if (normal.length < 50) return;
+  const group = normal.slice(0, 50);
+  let sumMaxHp = 0;
+  let singleBite = group[0].biteDmg;
+  let sx = 0, sy = 0;
+  group.forEach(function(z){ sumMaxHp += z.maxHp; sx += z.x; sy += z.y; });
+  const cx = sx / 50, cy = sy / 50;
+  const specialHp = Math.round(sumMaxHp * 100);
+  const special = {
+    key:'special_charmed', name:'特种魅惑僵尸',
+    color:'#8a1f5e', glow:'#ff5cc0',
+    r:20, x:cx, y:cy,
+    hp:specialHp, maxHp:specialHp,
+    layers:[], dead:false, biting:false,
+    biteDmg: Math.round(singleBite * 100),
+    isCharmed:true, isSpecialCharm:true,
+    speedMult:1, vx:0, vy:0, slowMult:1,
+    dmgReduction:0, leaderArmor:0,
+    freezeVal:0, freezeTimer:0, freezeCount:0, slowTimer:0, slowNotified:false,
+    fireTimer:0, blazeTimer:0, blazeNotified:false, chained:false,
+    bleeding:0, bleedTick:0, poisonStack:0, poisonTick:0,
+    ashFreeze:0, ashGrey:false,
+    heartDu:0, heartMark:0, heartSeal:0, heartMarkTick:0, heartOwnerName:'',
+    clownTimer:0, giant:null, giantDone:false, leader:false, obsidianLeader:false,
+    gunner:false, gunTimer:100, leaderTimer:3000, spawnX:cx
+  };
+  const mergedSet = new Set(group);
+  zombies = zombies.filter(function(z){ return !mergedSet.has(z); });
+  zombies.push(special);
+  effects.push({ type:'circle', x:cx, y:cy, r:0, maxR:80, life:400, maxLife:400, color:'#ff5cc0' });
+  effects.push({ type:'text', x:cx, y:cy-30, text:'融合！特种魅惑僵尸', life:1500, maxLife:1500, color:'#ff5cc0' });
+}
+
 /* 巨人半血触发 */
 function triggerGiantHalf(z){
   const kind = z.giant;
@@ -2501,7 +2552,7 @@ function loop(now){
   lastTime = now;
 
   /* 暂停中（图鉴全屏打开）或已结束：只重绘，不推进逻辑 */
-  if (gameOver || paused){ render(); requestAnimationFrame(loop); return; }
+  if (gameOver || paused){ render(); rafId = requestAnimationFrame(loop); return; }
 
   const dt = Math.min(rawDt, 50);
   const a = arena();
@@ -2595,6 +2646,7 @@ if (timerMoon >= 1000){
 
   /* ---------- 更新顺序 ---------- */
   updateZombies(dt);
+  checkCharmMerge();
   updatePlants(dt);
   updateBlackholes(dt);
   updatePoisons(dt);
@@ -2694,7 +2746,7 @@ if (timerMoon >= 1000){
   if (!gameOver) zombies = zombies.filter(function(z){ return !z.dead; });
 
   render();
-  requestAnimationFrame(loop);
+  rafId = requestAnimationFrame(loop);
 }
 
 function chosenEmptySafe(){
@@ -2892,7 +2944,8 @@ const SHOP_ITEMS = [
   { id:'iceBreak',  name:'破冰者',   cost:8000,  limit:2 },
   { id:'explosive', name:'爆裂弹头', cost:12000, limit:1 },
   { id:'gene',      name:'基因重组', cost:10000, limit:2 },
-  { id:'scythe',    name:'死神之镰', cost:50000, limit:1 }
+  { id:'scythe',    name:'死神之镰', cost:50000, limit:1 },
+  { id:'charmMastery', name:'魅惑精通', cost:8000, limit:10 }
 ];
 
 function renderShop(){
@@ -3280,6 +3333,7 @@ ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(z.x, z.y, z.r, 0, Math.PI*2);
     if (ghost) ctx.fillStyle = '#555';
+    else if (z.isSpecialCharm) ctx.fillStyle = '#8a1f5e';
     else if (z.isCharmed) ctx.fillStyle = '#d050a0';
     else if (z.freezeTimer > 0) ctx.fillStyle = '#60a0ff';
     else ctx.fillStyle = z.color;
@@ -3331,6 +3385,11 @@ drawn = true;
       if (!drawn){
         drawHPBar(z.x, z.y - z.r - 14, 80, 6, z.hp / z.maxHp, '#d9534f');
       }
+    }
+
+    /* 特种魅惑僵尸：单独画一条紫红血条 */
+    if (settings.showHpBar && z.isSpecialCharm){
+      drawHPBar(z.x, z.y - z.r - 16, 90, 7, z.hp / z.maxHp, '#ff5cc0');
     }
 
     ctx.globalAlpha = 1;
