@@ -20,7 +20,7 @@ resize();
 
 const PAD = 10;
 /* 左右上角数值面板宽度：最大 160px 或屏宽 22%（取小） */
-function panelW(){ return Math.min(176, W * 0.242); }
+function panelW(){ return Math.min(160, W * 0.22); }
 const PLANT_R = 22, DEF_R = 32, ZOMBIE_R = 32, BULLET_R = 7;
 const ZOMBIE_SPEED = 0.05, BULLET_SPEED = 0.6, BITE_INTERVAL = 1000, MIN_ATTACK_GAP = 50;
 const SUN_CAP = 15000;
@@ -1137,30 +1137,33 @@ function initRound(){
   document.getElementById('result').style.display = 'none';
   document.getElementById('statsPopup').style.display = 'none';
 
-  let defX = a.x + a.w * 0.20;
-  let atkX = a.x + a.w * 0.08;
-
+  /* 纵向分层：攻击植物在上方（后排），防御/地刺在中间偏下（前排，靠近僵尸）；
+     每层内纵向铺开，互不重叠，前后两排拉开距离 */
+  const defs = [], atks = [];
   selectedRoles.forEach(function(k){
     const t = PLANT_TEMPLATES[k];
     const p = makePlantObj(k, 0, a.y + a.h / 2);
-    if (t.spike){
-      p.x = Math.max(a.x + 40, defX + 40);
-    } else if (t.isDefense){
-      p.x = Math.max(a.x + 40, defX);
-      defX += 62;
-    } else {
-      p.x = Math.max(a.x + 40, atkX);
-      atkX -= 56;
-    }
-    p.baseY = p.y;
-        plants.push(p);
+    if (t.spike || t.isDefense) defs.push(p); else atks.push(p);
+    plants.push(p);
     damageStats[p.name] = 0;
 
     /* 太阳神 / 月亮神：开局即有一个召唤物（全场共享） */
     if (p.isSunGod)  sunOrbLife  = 15000;
     if (p.isMoonGod) moonOrbLife = 15000;
-
   });
+
+  function layerSlot(list, xCol, yTop, yBot){
+    const n = list.length;
+    list.forEach(function(p, i){
+      p.x = xCol;
+      p.y = n === 1 ? (yTop + yBot) / 2 : yTop + (yBot - yTop) * i / (n - 1);
+      p.baseY = p.y;
+    });
+  }
+  /* 攻击植物：上方后排（16%~34% 屏高），水平居中 */
+  layerSlot(atks, a.x + a.w * 0.5, a.y + a.h * 0.16, a.y + a.h * 0.34);
+  /* 防御植物：中间前排（48%~62% 屏高），靠近下方僵尸，水平居中与后排对齐 */
+  layerSlot(defs, a.x + a.w * 0.5, a.y + a.h * 0.48, a.y + a.h * 0.62);
 
   /* 刷怪：3~10，同类最多 2 个 */
   const zCount = Math.min(10, Math.max(3, 3 + Math.floor(round / 2)));
@@ -1184,15 +1187,17 @@ function initRound(){
     chosen.push(k);
   }
 
+  /* 僵尸排在屏幕最下方，横向铺开，尽量不重叠；数量过多时槽位压紧才会重叠 */
   chosen.forEach(function(k, i){
-    const span = Math.min(85, (a.h - 160) / Math.max(1, chosen.length));
-    const py = a.y + a.h / 2 + (i - (chosen.length - 1) / 2) * span;
-    zombies.push(makeZombieObj(k, a.x + a.w - 45, py));
+    const slot = Math.min(72, (a.w - 120) / Math.max(1, chosen.length));
+    const zx = a.x + a.w - 50 - i * slot;
+    const zy = a.y + a.h - 40 - ZOMBIE_R;
+    zombies.push(makeZombieObj(k, zx, zy));
   });
 
   /* 黑将军：10 的倍数回合额外登场，不占名额 */
   if (round % 10 === 0){
-    zombies.push(makeZombieObj('black_general', a.x + a.w - 85, a.y + a.h / 2));
+    zombies.push(makeZombieObj('black_general', a.x + a.w - 85, a.y + a.h - 40 - ZOMBIE_R * 2));
   }
 
   /* 究极黑曜石巨人（领袖）：10 回合 1 个、20 回合 2 个、30 回合 3 个…；
@@ -1203,8 +1208,9 @@ function initRound(){
     if (Math.random() < 0.02) leaderN += 1 + Math.floor(Math.random() * 3);
   }
   for (let i = 0; i < leaderN; i++){
-    const py = a.y + a.h / 2 + (i - (leaderN - 1) / 2) * 70;
-    zombies.push(makeZombieObj('obsidian_leader', a.x + a.w - 110, py));
+    const slot = Math.min(72, (a.w - 120) / Math.max(1, leaderN));
+    const py = a.y + a.h - 40 - ZOMBIE_R * 1.5;
+    zombies.push(makeZombieObj('obsidian_leader', a.x + a.w - 110 - i * slot, py));
   }
 
   zombieBuffPickedThisRound = false;
@@ -3174,7 +3180,7 @@ if (e.type === 'circle'){
     } else if (e.type === 'text' || e.type === 'floatText'){
       ctx.globalAlpha = e.life / e.maxLife;
       ctx.fillStyle = e.color;
-      ctx.font = 'bold 22px sans-serif';
+      ctx.font = 'bold 20px sans-serif';
       ctx.strokeStyle = '#000';
       ctx.lineWidth = 3;
       ctx.strokeText(e.text, e.x - 15, e.y);
@@ -3335,7 +3341,7 @@ drawn = true;
   if (charmedAlive.length > 0){
     const totalMax = charmedAlive.reduce(function(s, z){ return s + z.maxHp; }, 0);
     const totalCur = charmedAlive.reduce(function(s, z){ return s + Math.max(0, z.hp); }, 0);
-    const bw = 330, bh = 18, bx = W/2 - bw/2, by = 11;
+    const bw = 300, bh = 16, bx = W/2 - bw/2, by = 11;
     ctx.fillStyle = 'rgba(0,0,0,0.7)';
     ctx.fillRect(bx, by, bw, bh);
     ctx.fillStyle = '#ff90d0';
@@ -3344,9 +3350,9 @@ drawn = true;
     ctx.lineWidth = 2;
     ctx.strokeRect(bx, by, bw, bh);
     ctx.fillStyle = '#fff';
-ctx.font = 'bold 13px sans-serif';
+ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('魅惑僵尸: ' + charmedAlive.length + ' | ' + fmt(totalCur) + '/' + fmt(totalMax), W/2, by + 13);
+    ctx.fillText('魅惑僵尸: ' + charmedAlive.length + ' | ' + fmt(totalCur) + '/' + fmt(totalMax), W/2, by + 12);
     ctx.textAlign = 'left';
   }
 
@@ -3403,7 +3409,7 @@ ctx.font = 'bold 13px sans-serif';
   if (settings.showDetails){
   const PANEL_TOP = PAD + 8;
   const px = PAD + 9, py = PANEL_TOP, pw = panelW();
-  const fL = 15, fM = 13, fS = 12;
+  const fL = 14, fM = 12, fS = 11;
   const lhL = 20, lhM = 20, lhS = 15;
 
   /* 先把要画的行收集起来，再按行数算面板高度，字变大也不会溢出框外 */
@@ -3490,13 +3496,13 @@ ctx.font = 'bold 13px sans-serif';
   ctx.lineWidth = 1;
   ctx.strokeRect(zx, zy, zw, zh);
   ctx.fillStyle = '#b090c0';
-  ctx.font = 'bold 13px sans-serif';
+  ctx.font = 'bold 12px sans-serif';
   ctx.fillText('敌方僵尸', zx + 11, zy + 20);
 
   let zly = zy + 42;
   if (totalRed > 0){
     ctx.fillStyle = '#ff9090';
-    ctx.font = '12px sans-serif';
+    ctx.font = '11px sans-serif';
     ctx.fillText('减伤: ' + Math.round(totalRed * 100) + '%', zx + 11, zly);
     zly += 18;
   }
@@ -3504,10 +3510,10 @@ ctx.font = 'bold 13px sans-serif';
     const z = visibleZ[i];
     const total = z.hp + z.layers.reduce(function(s, L){ return s + L.hp; }, 0) + z.leaderArmor;
     ctx.fillStyle = z.isDummy ? '#ffdd88' : '#ccc';
-    ctx.font = 'bold 13px sans-serif';
+    ctx.font = 'bold 12px sans-serif';
     ctx.fillText(z.name, zx + 11, zly);
     zly += 18;
-    ctx.font = '12px sans-serif';
+    ctx.font = '11px sans-serif';
     ctx.fillStyle = '#aaa';
     ctx.fillText(fmt(total), zx + 11, zly);
     zly += 15;
