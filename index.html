@@ -17,6 +17,7 @@
   <h2>设置</h2>
   <div class="row"><span>伤害统计</span><button onclick="toggleStats()">打开</button></div>
   <div class="row"><span>图鉴</span><button onclick="openCodex()">打开</button></div>
+  <div class="row"><span>更新公告</span><button onclick="openChangelog()">打开</button></div>
   <div class="row"><span>全屏</span><button onclick="toggleFullscreen()">切换</button></div>
   <div class="row"><span>伤害飘字</span><button onclick="toggleSetting('showDmgText')">切换</button></div>
   <div class="row"><span>头顶血条</span><button onclick="toggleSetting('showHpBar')">切换</button></div>
@@ -40,6 +41,18 @@
   <div class="codex-tabs" id="codexTabs"></div>
   <div id="codexBody"></div>
 </div>
+
+<!-- 更新公告：全屏独立页，只显示当前版本 -->
+<div id="changelogScreen">
+  <div class="codex-head">
+    <h2>更新公告</h2>
+    <button class="codex-close" onclick="closeChangelog()">返回</button>
+  </div>
+  <div id="changelogBody"></div>
+</div>
+
+<!-- 精确打击主动按钮（购买后显示） -->
+<button id="precisionBtn" style="display:none;position:fixed;right:12px;bottom:86px;z-index:80;background:#5a2a8a;color:#fff;border:none;border-radius:10px;padding:11px 15px;font-size:15px;font-weight:bold;box-shadow:0 3px 10px rgba(0,0,0,.4);cursor:pointer">精确打击</button>
 
 <!-- 训练模式 HUD -->
 <div id="trainHud">

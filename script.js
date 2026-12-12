@@ -55,6 +55,11 @@ document.addEventListener('DOMContentLoaded', function(){
   const cancel = document.getElementById('confirmCancel');
   if (ok) ok.onclick = function(){ const cb = _confirmCb; closeConfirm(); if (cb) cb(); };
   if (cancel) cancel.onclick = function(){ closeConfirm(); };
+  const pb = document.getElementById('precisionBtn');
+  if (pb) pb.onclick = function(){
+    precisionActive = !precisionActive;
+    notify(precisionActive ? '精确打击：大招弹幕汇聚成水平直线' : '精确打击：已关闭，大招恢复散射');
+  };
 });
 
 /* ===== 轻提示：不用原生 alert，原生弹窗会强制退出全屏，且要手动点掉 ===== */
@@ -97,15 +102,18 @@ function confirmExitToMenu(){
 }
 
 /* ===== 僵尸词条选择（9 的倍数回合必选） ===== */
+/* 敌方强化词条：只列还没选过的，选过的不再出现、不可重复；全选完不再弹窗 */
+const ZOMBIE_BUFF_DEFS = [
+  { id:'ghostBanner', name:'亡魂将旗', desc:'黑将军所有属性翻倍、所有成长翻倍：每 3 秒移速 +1.0、啃咬 ×4（封顶 100 万）。' },
+  { id:'obsidianArmor', name:'黑曜石巨人词条', desc:'黑曜石巨人在场时，给全场僵尸额外 +1000 护甲。' }
+];
 function openZombieBuffModal(){
   const box = document.getElementById('zombieBuffOptions');
   const m = document.getElementById('zombieBuffModal');
   if (!box || !m) return;
+  const opts = ZOMBIE_BUFF_DEFS.filter(function(o){ return !zombieBuffs[o.id]; });
+  if (opts.length === 0){ m.style.display = 'none'; return; }
   box.innerHTML = '';
-  const opts = [
-    { id:'ghostBanner', name:'亡魂将旗', desc:'黑将军所有属性翻倍、所有成长翻倍：每 3 秒移速 +1.0、啃咬 ×4（封顶 100 万）。' },
-    { id:'obsidianArmor', name:'黑曜石巨人词条', desc:'黑曜石巨人在场时，给全场僵尸额外 +1000 护甲。' }
-  ];
   opts.forEach(function(o){
     const b = document.createElement('button');
     b.className = 'zbuff-btn';
@@ -134,14 +142,15 @@ const CODEX = [
         '· 初始积分 2000、初始阳光 2000，阳光上限 15000。'
       ]},
       { name: '回合结算与积分', desc: [
-        '· 每回合胜利的积分奖励：普通 500 / 困难 1000。',
+        '· 每回合胜利的积分奖励：普通 1000 / 困难 2500。',
         '· 经济核心：奖励 ×2，并把等额积分同时加进阳光。',
         '· 积分暴涨：在基础奖励上再 +500%，第 10 轮后每轮 -10%，保底每轮 100。'
       ]},
       { name: '僵尸词条选择', desc: [
-        '· 第 9 回合结束进下一轮前弹出一次，二选一，选完整局生效，之后不再弹。',
+        '· 第 9 回合结束进下一轮前弹出，只列出还没选过的词条；选过的不再出现、不可重复。',
         '· 亡魂将旗：黑将军所有属性翻倍、成长翻倍（移速 +1.0/3 秒、啃咬 ×4）。',
-        '· 黑曜石巨人词条：黑曜石巨人在场时，给全场僵尸额外 +1000 护甲。'
+        '· 黑曜石巨人词条：黑曜石巨人在场时，给全场僵尸额外 +1000 护甲。',
+        '· 两个词条都选完后，本局不再弹出词条选择。'
       ]},
       { name: '植物词条最佳选择', desc: [
         '· 植物强化面板右侧有「保存最佳选择」「套用最佳选择」。',
@@ -150,6 +159,7 @@ const CODEX = [
       { name: '刷怪规则', desc: [
         '· 数量 = min(10, 3 + 回合数/2)，同一种僵尸最多同时 2 只。',
         '· 第 1~2 回合不会出现任何巨人。',
+        '· 领袖出场：10 倍数波固定出黑曜石领袖（第 10 波 1 只，20/30/40/50 波上限 2 只）；50 波后每波 2% 概率随机出 1~2 只；前 50 波常规波不出领袖。',
         '· 第 10、20、30…回合额外刷 1 只黑将军，不占名额。'
       ]},
       { name: '加成公式', desc: [
@@ -280,7 +290,9 @@ const CODEX = [
       { name: '爆裂弹头　12000（限 1 次）', desc: ['· 所有爆炸半径 ×1.5，溅射不再衰减。'] },
       { name: '基因重组　10000（限 2 层）', desc: ['· 每层间隔 ÷1.15、伤害 ×1.2。'] },
       { name: '死神之镰　50000（限 1 次）', desc: ['· 本体血量 ≤10% 直接斩杀；黑将军免疫。'] },
-      { name: '积分暴涨　2000（前 5 轮随机）', desc: ['· 每回合积分 +500%，第 10 轮后每轮 -10%，保底每轮 100。'] }
+      { name: '精确打击　25000（限 1 次）', desc: ['· 购买后右下角出现按钮，开启后所有超级机枪大招弹幕汇聚成水平直线齐射；普通子弹仍各打各的，子弹数量不变。'] },
+      { name: '积分暴涨　2000（前 5 轮随机）', desc: ['· 每回合积分 +500%，第 10 轮后每轮 -10%，保底每轮 100。'] },
+      { name: '商店刷新', desc: ['· 商店第 9 轮结束后首次开放，之后每 10 轮（20/30/40…）开放；可花 1000 积分刷新一批在售通用商品。'] }
     ]
   },
 
@@ -314,13 +326,17 @@ const CODEX = [
       { name: '黑橄榄僵尸', desc: ['· 15000 血 / 蓝壳 4000 / 啃 300 / 移速 1.5 倍。'] },
       { name: '黑橄榄高坚果 / 铁桶黑橄榄高坚果', desc: ['· 双层壳；铁桶黑橄榄 26000 血，是黑将军转化后的形态。'] },
       { name: '自爆小丑僵尸', desc: ['· 5000 血 / 啃 100 / 移速 2 倍；贴身 3 秒自爆，半径 150 秒杀植物。'] },
-      { name: '各色巨人（白/蓝/黄/绿/红）', desc: ['· 白眼 30000、蓝眼 38000、黄眼 45000、绿眼 52000、红眼 60000，啃 1800。', '· 红眼自带 10% 减伤；半血觉醒各有召唤/加速/免红温等效果。'] },
+      { name: '各色巨人（白/蓝/黄/绿/红）', desc: ['· 白眼 30000、蓝眼 38000、黄眼 45000、绿眼 52000、红眼 60000，啃 1800。', '· 红眼自带 10% 减伤，只作用于自身，不并入群体；半血觉醒各有召唤/加速/免红温等效果。'] },
       { name: '究极黑曜石巨人（领袖）', desc: [
         '· 48000 血 / 黑曜石护甲 32000 / 自带 90% 减伤 / 移速为普通僵尸一半。',
-        '· 只要在场，给全场僵尸提供 90% 减伤；其他自带减伤按 10:1 折算叠加（如红眼 10% → 1%，合计 91%）。',
-        '· 出场规则：10 回合 1 个、20 回合 2 个、30 回合 3 个…；50 回合后每次出满 5 个，另有 2% 概率随机追加 1~3 个。'
+        '· 只要在场，给全场普通僵尸提供 90% 减伤；领袖自身不吃群体护甲。',
+        '· 出场规则：10 倍数波固定出（第 10 波 1 只，20/30/40/50 波上限 2 只）；50 波后每波 2% 概率随机出 1~2 只；前 50 波常规波不出。'
       ]},
       { name: '黑机枪橄榄僵尸', desc: ['· 6000 血 / 啃 100 / 移速 1.5625；每 0.1 秒发射一发灰棕色铁豌豆（80 伤害），飞行命中最近植物。'] },
+      { name: '黑机枪橄榄副将', desc: [
+        '· 敌方单位，基础特性与黑机枪橄榄相同（6000 血 / 啃 100 / 移速 1.5625 / 铁豌豆 80）。',
+        '· 每损失 1/10 血量，攻速与铁豆伤害升一档，最高为原来的 10 倍。'
+      ]},
       { name: '黑将军（首领）', desc: [
         '· 96000 血 / 啃 200 / 移速 1.5 倍 / 体积 2 倍；与黑曜石领袖是两类不同首领。',
         '· 每 3 秒：移速 +0.5（封顶原速 4 倍 = 6.0），啃咬 ×2（封顶 100 万）。',
@@ -329,11 +345,16 @@ const CODEX = [
       ]},
       { name: '魅惑僵尸', desc: [
         '· 我方单位，240 血 / 啃 50，由魅惑机枪基础 5% 概率召唤（可被「魅惑精通」提升，封顶 50%），会主动攻击敌方僵尸。',
-        '· 体型缩小至半径 5；场上普通魅惑僵尸攒满 50 只时会自动融合为 1 只特种魅惑僵尸。'
+        '· 体型缩小至半径 5，不显示血条；造成的伤害受我方魅惑机枪、超级魅惑机枪获得的力量影响。',
+        '· 场上普通魅惑僵尸攒满 50 只时会自动融合为 1 只特种魅惑僵尸。'
       ]},
       { name: '特种魅惑僵尸', desc: [
         '· 由 50 只普通魅惑僵尸融合而成的特种单位，半径 20，打死即死、不会重生。',
-        '· 血量 = 50 只普通魅惑总血量 ×100；攻击力 = 单只普通魅惑攻击力 ×100，会主动攻击敌方僵尸。'
+        '· 血量 = 50 只普通魅惑总血量 ×100；攻击力 = 单只普通魅惑攻击力 ×100，再吃我方魅惑系力量加成。'
+      ]},
+      { name: '特种武装魅惑僵尸', desc: [
+        '· 由 10 只特种魅惑僵尸进一步融合而成，半径 30，打死即死、不会重生。',
+        '· 血量 = 10 只特种总血量 ×500；攻击力 = 单只特种攻击力 ×500，再吃我方魅惑系力量加成。'
       ]}
     ]
   },
@@ -429,10 +450,53 @@ function closeCodex(){
   paused = false;
   lastTime = performance.now();
 }
+
+/* ===== 更新公告：只保留当前版本，下次更新直接替换 CHANGELOG ===== */
+const CHANGELOG = {
+  version: '1.0',
+  date: '2026-12-12',
+  items: [
+    ['领袖出场规则重做', '10 的倍数波固定出领袖：第 10 波出 1 只，第 20/30/40/50 波上限提升到 2 只；50 波之后每波有 2% 概率随机出 1~2 只领袖；前 50 波的常规波不再出领袖。黑将军照旧只在 10 倍数波出场。'],
+    ['敌方强化词条去重', '亡魂将旗、黑曜石巨人词条选过一次后不再出现，不可重复选择；两个都选完后不再弹出词条选择。'],
+    ['数字单位格式化', '数值超过一万显示为「万」、超过一亿显示为「亿」，再往上依次用兆、京、垓逐级显示。'],
+    ['护甲与减伤实时显示', '右侧面板在减伤旁边实时显示群体护甲：困难模式每回合 +50、简单模式每回合 +5，黑将军光环护甲、黑曜石巨人词条 +1000 一并计入。红眼巨人 10% 减伤只作用于自身，不并入群体、不在面板显示。'],
+    ['魅惑系吃力量加成', '普通/特种/武装魅惑僵尸造成的伤害，受我方魅惑机枪、超级魅惑机枪获得的力量影响；特种单只伤害 ×100、武装单只 ×500。'],
+    ['商店调整', '商店改为第 9 轮结束后首次开放，之后每 10 轮（20、30、40…）开放；可花 1000 积分刷新一批在售通用商品。'],
+    ['精确打击（25000 积分）', '购买后右下角出现按钮，开启后所有超级机枪的大招弹幕汇聚成一条水平直线齐射；普通子弹仍然各打各的，子弹数量不变。'],
+    ['两层魅惑融合', '50 只普通魅惑僵尸融合为特种魅惑巨人（血量=50 只总和×100，咬击=单只×100）；10 只特种魅惑僵尸进一步融合为特种武装魅惑僵尸（血量=10 只总和×500，咬击=单只×500）。'],
+    ['新敌方僵尸：黑机枪橄榄副将', '黑机枪橄榄的副将，特性与原铁豆僵尸相同；每损失 1/10 血量，攻速与铁豆伤害升一档，最高为原来的 10 倍。'],
+    ['回合结算积分上调', '普通模式每回合基础积分 1000，困难模式 2500。'],
+    ['去掉魅惑血条', '所有魅惑僵尸（普通/特种/武装）不再绘制血条。'],
+    ['新增更新公告页', '设置里打开，只显示当前版本的更新内容。']
+  ]
+};
+
+function openChangelog(){
+  const body = document.getElementById('changelogBody');
+  const screen = document.getElementById('changelogScreen');
+  if (!body || !screen) return;
+  let html = '<div class="changelog-ver">版本 ' + CHANGELOG.version + '　' + CHANGELOG.date + '</div>';
+  html += '<ul class="changelog-list">';
+  for (let i = 0; i < CHANGELOG.items.length; i++){
+    html += '<li><b>' + CHANGELOG.items[i][0] + '</b><span>' + CHANGELOG.items[i][1] + '</span></li>';
+  }
+  html += '</ul>';
+  body.innerHTML = html;
+  screen.classList.add('show');
+  paused = true;
+}
+function closeChangelog(){
+  document.getElementById('changelogScreen').classList.remove('show');
+  paused = false;
+  lastTime = performance.now();
+}
 function fmt(n){
-  if (n >= 1e8) return (n/1e8).toFixed(2) + '亿';
-  if (n >= 1e4) return (n/1e4).toFixed(2) + '万';
-return Math.floor(n).toString();
+  /* 过万显万、过亿显亿、再往上兆/京/垓逐级 */
+  const units = [['垓',1e20],['京',1e16],['兆',1e12],['亿',1e8],['万',1e4]];
+  for (let i = 0; i < units.length; i++){
+    if (n >= units[i][1]) return (n/units[i][1]).toFixed(2) + units[i][0];
+  }
+  return Math.floor(n).toString();
 }
 
 /* ==================== 植物模板 ==================== */
@@ -479,6 +543,7 @@ giant_red:      { name:'红眼巨人', color:'#a02020', glow:'#ff6060', hp:60000
   black_general:  { name:'黑将军', color:'#111111', glow:'#f00', hp:96000, biteDmg:200, speedMult:1.5, r:ZOMBIE_R*2, leader:true, layers:[] },
   obsidian_leader:{ name:'究极黑曜石巨人', color:'#1a1a22', glow:'#6060ff', hp:48000, biteDmg:1800, speedMult:0.5, r:ZOMBIE_R*1.5, giant:'obsidian', obsidianLeader:true, dmgReduction:0.9, layers:[['黑曜石护甲','#3a3a5c',32000]] },
   olive_gunner:   { name:'黑机枪橄榄僵尸', color:'#2a2a2a', glow:'#777', hp:6000, biteDmg:100, speedMult:1.5625, gunner:true, layers:[] },
+  olive_gunner_lt:{ name:'黑机枪橄榄副将', color:'#3a2a1a', glow:'#ffb060', hp:6000, biteDmg:100, speedMult:1.5625, gunner:true, lieutenant:true, layers:[] },
   charmed:        { name:'魅惑僵尸', color:'#d050a0', glow:'#ff90d0', hp:240, biteDmg:50, isCharmed:true, r:5, layers:[] }
 };
 
@@ -501,10 +566,13 @@ let isHardMode = false;
 let godAvailable = false, hasGod = false, hasForce = false, hasZero = false;
 let hasSunCreate = false, hasGold = false;
 let shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0, charmMastery:0 };
-let boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosive:false, scythe:false };
+let boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosive:false, scythe:false, precision:false };
 
 /* 积分暴涨（前 5 轮随机出现，2000 积分购买）：0 = 没买；5 = 每轮多得 500% */
 let scoreBoost = 0;
+
+/* 精确打击（购买后主动开关）：大招期间把超级机枪大招弹幕压成水平直线齐射 */
+let precisionActive = false;
 
 /* 商店专属词条（全部限买一次，全局共享） */
 let spBuffs = {
@@ -640,7 +708,11 @@ function resetRunState(roles, hard){
   hasSunCreate = false;
   hasGold = false;
   shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0, charmMastery:0 };
-  boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosive:false, scythe:false };
+  boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosive:false, scythe:false, precision:false };
+  precisionActive = false;
+  shopRoll = null;
+  const pb0 = document.getElementById('precisionBtn');
+  if (pb0) pb0.style.display = 'none';
   spBuffs = {
     gunEssence: 0, coldSnap: 0, boomRoar: 0,
     humanSun: false, goldShine: false, absoluteZero: false,
@@ -926,8 +998,8 @@ function doImportCode(){
 }
 
 function tryNextRound(){
-  /* 僵尸词条只选一次：第 9 回合弹出，选完整局生效，之后不再弹，避免卡住进不了下一回合 */
-  if (round % 9 === 0 && !zombieBuffs.ghostBanner && !zombieBuffs.obsidianArmor){
+  /* 敌方强化词条：第 9 回合起在 9 的倍数回合弹出，只列还没选过的；全选完不再弹 */
+  if (round % 9 === 0 && ZOMBIE_BUFF_DEFS.some(function(o){ return !zombieBuffs[o.id]; })){
     openZombieBuffModal();
     return;
   }
@@ -952,7 +1024,7 @@ function tryNextRound(){
   pendingBuffs = [];
 
   /* 回合结算：经济核心翻倍 + 积分暴涨加成 */
-  const baseReward = isHardMode ? 1000 : 500;
+  const baseReward = isHardMode ? 2500 : 1000;
   let reward = baseReward;
   if (boughtOnce.economy) reward *= 2;
   if (scoreBoost > 0) reward += Math.max(100, Math.round(baseReward * scoreBoost));
@@ -1125,6 +1197,7 @@ layers.push({ name: l[0], color: l[1], hp: Math.round(l[2] * grow), max: Math.ro
     leader: !!t.leader,
     obsidianLeader: !!t.obsidianLeader,
     gunner: !!t.gunner,
+    lieutenant: !!t.lieutenant,
     gunTimer: 100,
     leaderTimer: 3000,
     spawnX: x
@@ -1181,7 +1254,7 @@ function initRound(){
   /* 刷怪：3~10，同类最多 2 个 */
   const zCount = Math.min(10, Math.max(3, 3 + Math.floor(round / 2)));
   let pool = Object.keys(ZOMBIE_TEMPLATES).filter(function(k){
-    return k !== 'charmed' && k !== 'black_general' && k !== 'obsidian_leader';
+    return k !== 'charmed' && k !== 'black_general' && k !== 'obsidian_leader' && k !== 'olive_gunner_lt';
   });
   if (round < 3){
     pool = pool.filter(function(k){ return k.indexOf('giant') !== 0; });
@@ -1213,12 +1286,15 @@ function initRound(){
     zombies.push(makeZombieObj('black_general', a.x + a.w - 85, a.y + a.h - 40 - ZOMBIE_R * 2));
   }
 
-  /* 究极黑曜石巨人（领袖）：10 回合 1 个、20 回合 2 个、30 回合 3 个…；
-     50 回合后每次出满 5 个领袖；50 回合后每轮另有 2% 概率随机数量领袖 */
-  let leaderN = Math.min(5, Math.floor(round / 10));
-  if (round > 50){
-    leaderN = 5;
-    if (Math.random() < 0.02) leaderN += 1 + Math.floor(Math.random() * 3);
+  /* 究极黑曜石巨人（领袖）：
+     · 10 的倍数回合固定登场：10 回合 1 个，20/30/40/50 回合上限 2 个；
+     · 50 回合后常规波不出领袖，仅每波 2% 概率随机出现 1~2 个；
+     · 前 50 回合的常规波（非 10 倍数）不出领袖。 */
+  let leaderN = 0;
+  if (round % 10 === 0 && round <= 50){
+    leaderN = Math.min(2, Math.floor(round / 10));
+  } else if (round > 50 && Math.random() < 0.02){
+    leaderN = 1 + Math.floor(Math.random() * 2);
   }
   for (let i = 0; i < leaderN; i++){
     const slot = Math.min(72, (a.w - 120) / Math.max(1, leaderN));
@@ -1234,18 +1310,29 @@ function applyAuras(){
   const generalAlive = zombies.some(function(z){ return z.leader && !z.dead; });
   const obsAlive = zombies.some(function(z){ return z.obsidianLeader && !z.dead; });
   const generalArmor = 400 * (zombieBuffs.ghostBanner ? 2 : 1);
+  /* 难度护甲：困难每回合 +50、简单每回合 +5，随回合数实时叠加 */
+  const diffArmor = (isHardMode ? 50 : 5) * round;
   for (let i = 0; i < zombies.length; i++){
     const z = zombies[i];
     z.leaderArmor = 0;
-    let other = 0;
-    if (z.giant === 'red') other += 0.10;
-    if (obsAlive){
-      z.dmgReduction = Math.min(0.99, 0.9 + other / 10);
+    /* 红眼巨人 10% 减伤只作用于自身，不并入群体 */
+    if (z.giant === 'red'){
+      z.dmgReduction = 0.10;
+    } else if (z.obsidianLeader){
+      /* 黑曜石领袖保留自身自带 90% 减伤 */
+      z.dmgReduction = 0.9;
+    } else if (!z.leader && obsAlive){
+      /* 黑曜石巨人在场：全场普通僵尸 90% 减伤；黑将军不吃群体减伤 */
+      z.dmgReduction = 0.9;
     } else {
-      z.dmgReduction = other;
+      z.dmgReduction = 0;
     }
-    if (generalAlive && !z.leader) z.leaderArmor += generalArmor;
-    if (zombieBuffs.obsidianArmor) z.leaderArmor += 1000;
+    /* 群体护甲只加给普通僵尸，领袖（黑将军/黑曜石巨人）自身不吃 */
+    if (!z.leader && !z.obsidianLeader){
+      z.leaderArmor += diffArmor;
+      if (generalAlive) z.leaderArmor += generalArmor;
+      if (zombieBuffs.obsidianArmor && obsAlive) z.leaderArmor += 1000;
+    }
   }
 }
 
@@ -1466,8 +1553,8 @@ p.hp = Math.min(p.maxHp, p.hp + heal);
         p.holeTimer -= dt;
         if (p.holeTimer <= 0){
           const bh = {
-            x: p.x + 95,
-            y: p.y,
+            x: p.x,
+            y: p.y + 95,
             r: 22,
             baseR: 22,
             maxR: 160,
@@ -1664,12 +1751,13 @@ let nearest = null;
         const d = Math.hypot(z.x - p.x, z.y - p.y);
         if (d < nd){ nd = d; nearest = z; }
       }
-      const base = nearest ? Math.atan2(nearest.y - p.y, nearest.x - p.x) : 0;
+      /* 精确打击开启：大招弹幕不追踪、不散射，全部压成水平直线朝右齐射；普通子弹仍各打各的 */
+      const base = precisionActive ? 0 : (nearest ? Math.atan2(nearest.y - p.y, nearest.x - p.x) : 0);
       const mult = (p.key.indexOf('super') >= 0 && hasGod) ? 3 : 1;
 
       while (p.ultFireTimer >= ultGap){
         p.ultFireTimer -= ultGap;
-        const spread = (Math.random() * 2 - 1) * (10 * Math.PI / 180);
+        const spread = precisionActive ? 0 : (Math.random() * 2 - 1) * (10 * Math.PI / 180);
 
         let bt = 'ult_normal';
         let dmg = 80;
@@ -2275,7 +2363,16 @@ if (z.bleedTick >= 500){
     if (z.gunner){
       z.gunTimer -= dt;
       if (z.gunTimer <= 0){
-        z.gunTimer = 100;
+        /* 副将：每损失 1/10 血量，攻速与铁豆伤害升一档，封顶原 10 倍 */
+        let interval = 100, ironDmg = 80;
+        if (z.lieutenant){
+          const lost = 1 - z.hp / z.maxHp;
+          const stage = Math.min(10, Math.floor(lost * 10));
+          const mult = Math.min(10, 1 + stage);
+          interval = 100 / mult;
+          ironDmg = 80 * mult;
+        }
+        z.gunTimer = interval;
         let tp = null, nd = Infinity;
         for (let pi = 0; pi < plants.length; pi++){
           const p = plants[pi];
@@ -2290,7 +2387,7 @@ if (z.bleedTick >= 500){
             x: z.x, y: z.y,
             vx: Math.cos(ang) * IRON_SPD,
             vy: Math.sin(ang) * IRON_SPD,
-            damage: 80, dead: false, type: 'ironpea'
+            damage: ironDmg, dead: false, type: 'ironpea'
           });
           effects.push({ type:'text', x:z.x, y:z.y-40, text:'铁豌豆', life:700, maxLife:700, color:'#c8a878' });
         }
@@ -2372,6 +2469,11 @@ if (p.hp <= 0 || p.noBlock) continue;
       z.biting = true;
       let dmg = z.biteDmg * dt / BITE_INTERVAL;
       if (z.slowTimer > 0) dmg *= 0.75;
+      /* 魅惑系（普通/特种/武装）伤害吃我方魅惑机枪、超级魅惑机枪获得的力量 */
+      if (z.isCharmed){
+        const charmPow = getBuff('charm', 'power') + getBuff('charm_super', 'power');
+        dmg *= (1 + 0.6 * charmPow);
+      }
 
       if (target.name){
         /* 是植物 */
@@ -2424,38 +2526,85 @@ convertPlantToZombie(target);
 /* 普通魅惑僵尸攒满 50 只 → 融合为 1 只特种魅惑僵尸：
    血量 = 50 只总血量 ×100，攻击力 = 单只 ×100，半径 20，打死即死、不重生 */
 function checkCharmMerge(){
-  const normal = zombies.filter(function(z){ return !z.dead && z.isCharmed && !z.isSpecialCharm; });
-  if (normal.length < 50) return;
-  const group = normal.slice(0, 50);
-  let sumMaxHp = 0;
-  let singleBite = group[0].biteDmg;
-  let sx = 0, sy = 0;
-  group.forEach(function(z){ sumMaxHp += z.maxHp; sx += z.x; sy += z.y; });
-  const cx = sx / 50, cy = sy / 50;
-  const specialHp = Math.round(sumMaxHp * 100);
-  const special = {
-    key:'special_charmed', name:'特种魅惑僵尸',
-    color:'#8a1f5e', glow:'#ff5cc0',
-    r:20, x:cx, y:cy,
-    hp:specialHp, maxHp:specialHp,
-    layers:[], dead:false, biting:false,
-    biteDmg: Math.round(singleBite * 100),
-    isCharmed:true, isSpecialCharm:true,
-    speedMult:1, vx:0, vy:0, slowMult:1,
-    dmgReduction:0, leaderArmor:0,
-    freezeVal:0, freezeTimer:0, freezeCount:0, slowTimer:0, slowNotified:false,
-    fireTimer:0, blazeTimer:0, blazeNotified:false, chained:false,
-    bleeding:0, bleedTick:0, poisonStack:0, poisonTick:0,
-    ashFreeze:0, ashGrey:false,
-    heartDu:0, heartMark:0, heartSeal:0, heartMarkTick:0, heartOwnerName:'',
-    clownTimer:0, giant:null, giantDone:false, leader:false, obsidianLeader:false,
-    gunner:false, gunTimer:100, leaderTimer:3000, spawnX:cx
-  };
-  const mergedSet = new Set(group);
-  zombies = zombies.filter(function(z){ return !mergedSet.has(z); });
-  zombies.push(special);
-  effects.push({ type:'circle', x:cx, y:cy, r:0, maxR:80, life:400, maxLife:400, color:'#ff5cc0' });
-  effects.push({ type:'text', x:cx, y:cy-30, text:'融合！特种魅惑僵尸', life:1500, maxLife:1500, color:'#ff5cc0' });
+  let changed = true;
+  while (changed){
+    changed = false;
+
+    /* 第二层：10 只特种魅惑僵尸 → 特种武装魅惑僵尸
+       血量 = 10 只 maxHp 总和 ×500；伤害 = 单只特种 ×500 */
+    const specials = zombies.filter(function(z){ return !z.dead && z.isSpecialCharm && !z.isArmedCharm; });
+    if (specials.length >= 10){
+      const group = specials.slice(0, 10);
+      let sumMaxHp = 0;
+      const singleBite = group[0].biteDmg;
+      let sx = 0, sy = 0;
+      group.forEach(function(z){ sumMaxHp += z.maxHp; sx += z.x; sy += z.y; });
+      const cx = sx / 10, cy = sy / 10;
+      const armedHp = Math.round(sumMaxHp * 500);
+      const armed = {
+        key:'armed_charmed', name:'特种武装魅惑僵尸',
+        color:'#5a1f7a', glow:'#ffd060',
+        r:30, x:cx, y:cy,
+        hp:armedHp, maxHp:armedHp,
+        layers:[], dead:false, biting:false,
+        biteDmg: Math.round(singleBite * 500),
+        isCharmed:true, isSpecialCharm:true, isArmedCharm:true,
+        speedMult:1, vx:0, vy:0, slowMult:1,
+        dmgReduction:0, leaderArmor:0,
+        freezeVal:0, freezeTimer:0, freezeCount:0, slowTimer:0, slowNotified:false,
+        fireTimer:0, blazeTimer:0, blazeNotified:false, chained:false,
+        bleeding:0, bleedTick:0, poisonStack:0, poisonTick:0,
+        ashFreeze:0, ashGrey:false,
+        heartDu:0, heartMark:0, heartSeal:0, heartMarkTick:0, heartOwnerName:'',
+        clownTimer:0, giant:null, giantDone:false, leader:false, obsidianLeader:false,
+        gunner:false, gunTimer:100, leaderTimer:3000, spawnX:cx
+      };
+      const mergedSet = new Set(group);
+      zombies = zombies.filter(function(z){ return !mergedSet.has(z); });
+      zombies.push(armed);
+      effects.push({ type:'circle', x:cx, y:cy, r:0, maxR:110, life:400, maxLife:400, color:'#ffd060' });
+      effects.push({ type:'text', x:cx, y:cy-30, text:'融合！特种武装魅惑僵尸', life:1500, maxLife:1500, color:'#ffd060' });
+      changed = true;
+      continue;
+    }
+
+    /* 第一层：50 只普通魅惑僵尸 → 特种魅惑僵尸
+       血量 = 50 只 maxHp 总和 ×100；伤害 = 单只 ×100 */
+    const normal = zombies.filter(function(z){ return !z.dead && z.isCharmed && !z.isSpecialCharm; });
+    if (normal.length >= 50){
+      const group = normal.slice(0, 50);
+      let sumMaxHp = 0;
+      const singleBite = group[0].biteDmg;
+      let sx = 0, sy = 0;
+      group.forEach(function(z){ sumMaxHp += z.maxHp; sx += z.x; sy += z.y; });
+      const cx = sx / 50, cy = sy / 50;
+      const specialHp = Math.round(sumMaxHp * 100);
+      const special = {
+        key:'special_charmed', name:'特种魅惑僵尸',
+        color:'#8a1f5e', glow:'#ff5cc0',
+        r:20, x:cx, y:cy,
+        hp:specialHp, maxHp:specialHp,
+        layers:[], dead:false, biting:false,
+        biteDmg: Math.round(singleBite * 100),
+        isCharmed:true, isSpecialCharm:true,
+        speedMult:1, vx:0, vy:0, slowMult:1,
+        dmgReduction:0, leaderArmor:0,
+        freezeVal:0, freezeTimer:0, freezeCount:0, slowTimer:0, slowNotified:false,
+        fireTimer:0, blazeTimer:0, blazeNotified:false, chained:false,
+        bleeding:0, bleedTick:0, poisonStack:0, poisonTick:0,
+        ashFreeze:0, ashGrey:false,
+        heartDu:0, heartMark:0, heartSeal:0, heartMarkTick:0, heartOwnerName:'',
+        clownTimer:0, giant:null, giantDone:false, leader:false, obsidianLeader:false,
+        gunner:false, gunTimer:100, leaderTimer:3000, spawnX:cx
+      };
+      const mergedSet = new Set(group);
+      zombies = zombies.filter(function(z){ return !mergedSet.has(z); });
+      zombies.push(special);
+      effects.push({ type:'circle', x:cx, y:cy, r:0, maxR:80, life:400, maxLife:400, color:'#ff5cc0' });
+      effects.push({ type:'text', x:cx, y:cy-30, text:'融合！特种魅惑僵尸', life:1500, maxLife:1500, color:'#ff5cc0' });
+      changed = true;
+    }
+  }
 }
 
 /* 巨人半血触发 */
@@ -2559,8 +2708,6 @@ function loop(now){
 
   if (trainingMode) trainStats.elapsed += dt;
 
-  applyAuras();
-
   hasGod       = spBuffs.brotherGlory;
   hasForce     = spBuffs.bruteForce;
   hasZero      = spBuffs.absoluteZero;
@@ -2646,6 +2793,7 @@ if (timerMoon >= 1000){
 
   /* ---------- 更新顺序 ---------- */
   updateZombies(dt);
+  applyAuras();
   checkCharmMerge();
   updatePlants(dt);
   updateBlackholes(dt);
@@ -2810,8 +2958,9 @@ if (won){
     btn.style.display = 'none';
     buffContainer.style.display = 'block';
 
-    /* 每 10 回合开商店 */
-    if (round % 10 === 0){
+    /* 商店：第 9 轮首开，之后每 10 轮（20、30、40…）；每次商店回合重新陈列一批 */
+    if (round === 9 || round % 10 === 0){
+      shopRoll = null;
       shopContainer.style.display = 'block';
       renderShop();
     } else {
@@ -2945,8 +3094,21 @@ const SHOP_ITEMS = [
   { id:'explosive', name:'爆裂弹头', cost:12000, limit:1 },
   { id:'gene',      name:'基因重组', cost:10000, limit:2 },
   { id:'scythe',    name:'死神之镰', cost:50000, limit:1 },
-  { id:'charmMastery', name:'魅惑精通', cost:8000, limit:10 }
+  { id:'charmMastery', name:'魅惑精通', cost:8000, limit:10 },
+  { id:'precision',    name:'精确打击', cost:25000, limit:1 }
 ];
+
+/* 商店通用商品随机陈列：刷新一次 1000 积分 */
+let shopRoll = null;
+function rollShop(){
+  const avail = SHOP_ITEMS.filter(function(item){
+    const isOnce = item.limit === 1;
+    const owned = isOnce ? boughtOnce[item.id] : false;
+    const lv = shopBuffs[item.id] || 0;
+    return !(isOnce ? owned : lv >= item.limit);
+  });
+  shopRoll = avail.slice().sort(function(){ return Math.random() - 0.5; }).slice(0, 6);
+}
 
 function renderShop(){
   const box = document.getElementById('shopLayout');
@@ -2967,8 +3129,9 @@ function renderShop(){
     box.appendChild(b);
   }
 
-  /* 通用 10 件 */
-  SHOP_ITEMS.forEach(function(item){
+  /* 通用商品：随机陈列 6 件，可花 1000 积分刷新 */
+  if (!shopRoll) rollShop();
+  shopRoll.forEach(function(item){
     const isOnce = (item.limit === 1);
     const owned = isOnce ? boughtOnce[item.id] : false;
     const lv = shopBuffs[item.id] || 0;
@@ -2982,6 +3145,18 @@ function renderShop(){
       });
     }
   });
+
+  /* 刷新商品：1000 积分重抽一批 */
+  const refreshBtn = document.createElement('button');
+  refreshBtn.textContent = '刷新商品 (1000 积分)';
+  refreshBtn.style.background = '#4a8a4a';
+  refreshBtn.onclick = function(){
+    if (score < 1000){ notify('积分不足！'); return; }
+    score -= 1000;
+    rollShop();
+    renderShop();
+  };
+  box.appendChild(refreshBtn);
 
   /* 机枪本色 → 任何超级机枪 */
   if (hasAnySuper()){
@@ -3105,6 +3280,11 @@ function buyShopItem(id){
   score -= item.cost;
   if (isOnce) boughtOnce[id] = true;
   else shopBuffs[id] = lv + 1;
+  if (id === 'precision'){
+    const pb = document.getElementById('precisionBtn');
+    if (pb) pb.style.display = 'inline-block';
+    notify('精确打击已购买！点击右下角按钮开启直线齐射');
+  }
   renderShop();
 }
 
@@ -3387,10 +3567,7 @@ drawn = true;
       }
     }
 
-    /* 特种魅惑僵尸：单独画一条紫红血条 */
-    if (settings.showHpBar && z.isSpecialCharm){
-      drawHPBar(z.x, z.y - z.r - 16, 90, 7, z.hp / z.maxHp, '#ff5cc0');
-    }
+    /* 所有魅惑僵尸（普通/特种/武装）均不画血条 */
 
     ctx.globalAlpha = 1;
   }
@@ -3536,12 +3713,16 @@ ctx.font = 'bold 12px sans-serif';
   const zw = panelW(), zx = W - PAD - 9 - zw, zy = PANEL_TOP;
   const visibleZ = zombies.filter(function(z){ return !z.dead && !z.isCharmed; });
   const obsAlive = zombies.some(function(z){ return z.obsidianLeader && !z.dead; });
-  let otherRed = 0;
-  visibleZ.forEach(function(z){ if (z.giant === 'red') otherRed += 0.10; });
-  const totalRed = obsAlive ? Math.min(0.99, 0.9 + otherRed / 10) : otherRed;
+  const generalAlive = zombies.some(function(z){ return z.leader && !z.dead; });
+  /* 红眼巨人 10% 减伤只作用于自身，不并入群体，面板不显示 */
+  const totalRed = obsAlive ? 0.9 : 0;
+  /* 群体护甲：难度每回合叠加 + 将军光环 + 黑曜石巨人词条，实时变化 */
+  const generalArmor = 400 * (zombieBuffs.ghostBanner ? 2 : 1);
+  const diffArmor = (isHardMode ? 50 : 5) * round;
+  const groupArmor = diffArmor + (generalAlive ? generalArmor : 0) + (zombieBuffs.obsidianArmor && obsAlive ? 1000 : 0);
   /* 右侧面板高度跟随文字：先量出文字底，再画框 */
   let zMeasure = zy + 42;
-  if (totalRed > 0) zMeasure += 18;
+  if (totalRed > 0 || groupArmor > 0) zMeasure += 18;
   for (let i = 0; i < visibleZ.length; i++){
     const zm = visibleZ[i];
     zMeasure += 18 + 15;
@@ -3559,10 +3740,16 @@ ctx.font = 'bold 12px sans-serif';
   ctx.fillText('敌方僵尸', zx + 11, zy + 20);
 
   let zly = zy + 42;
-  if (totalRed > 0){
-    ctx.fillStyle = '#ff9090';
+  if (totalRed > 0 || groupArmor > 0){
     ctx.font = '11px sans-serif';
-    ctx.fillText('减伤: ' + Math.round(totalRed * 100) + '%', zx + 11, zly);
+    if (totalRed > 0){
+      ctx.fillStyle = '#ff9090';
+      ctx.fillText('减伤: ' + Math.round(totalRed * 100) + '%', zx + 11, zly);
+    }
+    if (groupArmor > 0){
+      ctx.fillStyle = '#90d0ff';
+      ctx.fillText('护甲: ' + fmt(groupArmor), zx + 11 + (totalRed > 0 ? 90 : 0), zly);
+    }
     zly += 18;
   }
   for (let i = 0; i < visibleZ.length; i++){
