@@ -157,9 +157,9 @@ const CODEX = [
         '· 保存会把当前选择存入本地；套用会一键选上并可直接进入下一回合。'
       ]},
       { name: '刷怪规则', desc: [
-        '· 数量 = min(10, 3 + 回合数/2)，同一种僵尸最多同时 2 只。',
+        '· 数量 = min(10, 3 + 回合数/2)；同一种僵尸最多同时 4 只；场上僵尸总数硬上限 20 只。',
         '· 第 1~2 回合不会出现任何巨人。',
-        '· 领袖出场：10 倍数波固定出黑曜石领袖（第 10 波 1 只，20/30/40/50 波上限 2 只）；50 波后每波 2% 概率随机出 1~2 只；前 50 波常规波不出领袖。',
+        '· 领袖出场：10 倍数波固定出黑曜石领袖（第 10 波 1 只，20/30/40/50 波上限 2 只，同场最多 2 个）；50 波后每波 2% 概率随机出 1~2 只；前 50 波常规波不出领袖。',
         '· 第 10、20、30…回合额外刷 1 只黑将军，不占名额。'
       ]},
       { name: '加成公式', desc: [
@@ -1259,7 +1259,7 @@ function initRound(){
   /* 防御植物：中间前排（48%~62% 屏高），靠近下方僵尸，水平居中与后排对齐 */
   layerSlot(defs, a.x + a.w * 0.5, a.y + a.h * 0.48, a.y + a.h * 0.62);
 
-  /* 刷怪：3~10，同类最多 2 个 */
+  /* 刷怪：数量随回合 3~10；同一种僵尸最多 4 只；场上总数硬上限 20；领袖同场最多 2 个 */
   const zCount = Math.min(10, Math.max(3, 3 + Math.floor(round / 2)));
   let pool = Object.keys(ZOMBIE_TEMPLATES).filter(function(k){
     return k !== 'charmed' && k !== 'black_general' && k !== 'obsidian_leader' && k !== 'olive_gunner_lt';
@@ -1273,7 +1273,7 @@ function initRound(){
   for (let i = 0; i < zCount; i++){
     let k = pool[Math.floor(Math.random() * pool.length)];
     let guard = 0;
-    while ((cnt[k] || 0) >= 2 && guard < 80){
+    while ((cnt[k] || 0) >= 4 && guard < 80){
       k = pool[Math.floor(Math.random() * pool.length)];
       guard++;
     }
@@ -1283,6 +1283,7 @@ function initRound(){
 
   /* 僵尸排在屏幕最下方，横向铺开，尽量不重叠；数量过多时槽位压紧才会重叠 */
   chosen.forEach(function(k, i){
+    if (zombies.length >= 20) return;   /* 场上僵尸总数硬上限 20，达到则不再补普通怪 */
     const slot = Math.min(72, (a.w - 120) / Math.max(1, chosen.length));
     const zx = a.x + a.w - 50 - i * slot;
     const zy = a.y + a.h - 40 - ZOMBIE_R;
@@ -1311,6 +1312,8 @@ function initRound(){
   }
 
   zombieBuffPickedThisRound = false;
+  /* 新回合：护甲重新补满（复位初始化标记，由 applyAuras 补满到本回合上限） */
+  for (let i = 0; i < zombies.length; i++) zombies[i].armorInitialized = false;
   applyAuras();
 }
 
@@ -1322,7 +1325,8 @@ function applyAuras(){
   const diffArmor = (isHardMode ? 50 : 5) * round;
   for (let i = 0; i < zombies.length; i++){
     const z = zombies[i];
-    z.leaderArmor = 0;
+    /* 注意：此处不再无条件 z.leaderArmor=0，否则受击扣甲每帧被刷回、血条永远满值。
+       剩余护甲只在下方按 armorInitialized 补满或收敛。 */
     /* 红眼巨人 10% 减伤只作用于自身，不并入群体 */
     if (z.giant === 'red'){
       z.dmgReduction = 0.10;
@@ -1336,10 +1340,21 @@ function applyAuras(){
       z.dmgReduction = 0;
     }
     /* 群体护甲只加给普通僵尸，领袖（黑将军/黑曜石巨人）自身不吃 */
+    let aura = 0;
     if (!z.leader && !z.obsidianLeader){
-      z.leaderArmor += diffArmor;
-      if (generalAlive) z.leaderArmor += generalArmor;
-      if (zombieBuffs.obsidianArmor && obsAlive) z.leaderArmor += 1000;
+      aura += diffArmor;
+      if (generalAlive) aura += generalArmor;
+      if (zombieBuffs.obsidianArmor && obsAlive) aura += 1000;
+    }
+    /* maxArmor 为当前回合护甲上限；leaderArmor 为剩余护甲，受击扣减后保留，
+       不再每帧重置（否则扣甲无效、血条显示异常）。新僵尸首次补满，
+       回合开始时由刷怪函数把 armorInitialized 复位重新补满。 */
+    z.maxArmor = aura;
+    if (z.armorInitialized){
+      if (z.leaderArmor > aura) z.leaderArmor = aura;
+    } else {
+      z.leaderArmor = aura;
+      z.armorInitialized = true;
     }
   }
 }
@@ -2654,8 +2669,8 @@ for (let i = 0; i < 3; i++){
 /* ==================== 植物受伤 ==================== */
 function applyDamageToPlant(p, dmg, isTrue){
   if (p.hp <= 0) return;
-  if (p.godShield > 0) return;   /* 战术充能：开局 1.5 秒无敌金身 */
-  if (p.ult) dmg *= 0.2;   /* 大招期间伤害减免 */
+  if (p.godShield > 0) return;   /* 战术充能：装备提供的开局 1.5 秒无敌金身，保留 */
+  if (p.ult) return;             /* 大招期间完全无敌，持续时长=大招剩余；黑将军转化不走本函数，仍可被转化 */
 
   if (!isTrue && p.limitDmg > 0){
     /* 限伤：每次最多吃 limitDmg（按帧折算更合理，这里直接按瞬时上限处理） */
@@ -3568,8 +3583,8 @@ drawn = true;
           break;
         }
       }
-      if (!drawn && z.leaderArmor > 0){
-        drawHPBar(z.x, z.y - z.r - 14, 80, 6, z.leaderArmor / 400, '#ff4444');
+      if (!drawn && z.maxArmor > 0){
+        drawHPBar(z.x, z.y - z.r - 14, 80, 6, z.leaderArmor / z.maxArmor, '#ff4444');
         drawn = true;
       }
       if (!drawn){
