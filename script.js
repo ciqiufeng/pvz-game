@@ -191,6 +191,10 @@ const CODEX = [
         '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 120。',
         '· 命中挂 1 秒火焰标记，并溅射最近 5 只：35/30/25/20/15 × (单发/40)。'
       ]},
+      { name: '赤焰机枪', desc: [
+        '· 面板：300 血 / 2 秒一组 / 4 发 / 单发 250，红温弹可穿透 2 个僵尸。',
+        '· 命中挂红温：受伤 ×1.6，死亡触发连环尸爆（2000 伤害）；红温会被冰弹清除。'
+      ]},
       { name: '寒冰机枪', desc: [
         '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 80。',
         '· 每发 +20 冰冻值，命中挂 5 秒减速；冻结中受伤 ×4，绝对零度 ×16。'
@@ -561,6 +565,7 @@ let selectedRoles = [];
 let buffs = {};
 let pendingBuffs = [];
 let damageStats = {}, totalDamage = 0;
+let statsDirty = true;   /* 伤害统计面板脏标记：仅数值变化时才重绘 DOM，避免每帧 innerHTML 重排卡顿 */
 let score = 2000, sun = 2000;
 let isHardMode = false;
 let godAvailable = false, hasGod = false, hasForce = false, hasZero = false;
@@ -731,6 +736,7 @@ function resetRunState(roles, hard){
   pendingBuffs = [];
   damageStats = {};
   totalDamage = 0;
+  statsDirty = true;
   trainStats = { elapsed:0, last:0 };
 }
 
@@ -767,6 +773,7 @@ function initTraining(){
   bullets = []; enemyBullets = []; effects = []; blackholes = []; poisons = [];
   plants = []; zombies = [];
   damageStats = {}; totalDamage = 0;
+  statsDirty = true;
   trainStats = { elapsed:0, last:0 };
   gameOver = false;
   document.getElementById('result').style.display = 'none';
@@ -1216,6 +1223,7 @@ function initRound(){
   spirals = [];
   damageStats = {};
   totalDamage = 0;
+  statsDirty = true;
   plants = [];
   zombies = [];
   gameOver = false;
@@ -1410,6 +1418,7 @@ const isAsh = !!opt.ash;
   if (damageStats[src] !== undefined){
     damageStats[src] += dmg;
     totalDamage += dmg;
+    statsDirty = true;
 }
   if (settings.showDmgText){
     effects.push({
@@ -1436,7 +1445,7 @@ const isAsh = !!opt.ash;
 
   if (z.isDummy){
     trainStats.last = dmg;
-    if (damageStats[src] === undefined) totalDamage += dmg;
+    if (damageStats[src] === undefined){ totalDamage += dmg; statsDirty = true; }
   }
   return dmg;
 }
@@ -2246,6 +2255,7 @@ function updateBlackholes(dt){
           z.hp = 0;
           damageStats['坍缩黑洞'] = (damageStats['坍缩黑洞'] || 0) + killDmg;
           totalDamage += killDmg;
+          statsDirty = true;
           bh.totalDealt = (bh.totalDealt || 0) + killDmg;
 
           z.ashGrey = true;
@@ -3776,11 +3786,15 @@ ctx.font = 'bold 12px sans-serif';
   if (trainingMode) updateTrainHud();
 
   /* ---- 伤害统计 ---- */
-  document.getElementById('statsList').innerHTML = Object.keys(damageStats).map(function(k){
-    return '<div class="stat-row"><span>' + k + ':</span><span>' + fmt(damageStats[k]) + '</span></div>';
-  }).join('');
-  document.getElementById('statsTotal').innerHTML =
-    '<span>总伤害:</span><span>' + fmt(totalDamage) + '</span>';
+  /* ---- 伤害统计：仅在数值变化时重绘 DOM，避免每帧 innerHTML 重排造成卡顿 ---- */
+  if (statsDirty){
+    statsDirty = false;
+    document.getElementById('statsList').innerHTML = Object.keys(damageStats).map(function(k){
+      return '<div class="stat-row"><span>' + k + ':</span><span>' + fmt(damageStats[k]) + '</span></div>';
+    }).join('');
+    document.getElementById('statsTotal').innerHTML =
+      '<span>总伤害:</span><span>' + fmt(totalDamage) + '</span>';
+  }
 }
 
 /* ---- 启动 ---- */

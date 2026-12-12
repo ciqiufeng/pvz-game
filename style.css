@@ -11,7 +11,7 @@ button, .choice, .back, .codex-tab{touch-action:manipulation}
 .topbar button:hover{background:#5a9bf5}
 
 /* ===== 通用弹窗面板（原版小尺寸） ===== */
-.panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#222;border:2px solid #555;border-radius:10px;padding:20px 28px;min-width:320px;max-width:92vw;max-height:85vh;overflow-y:auto;display:none;z-index:20}
+.panel{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#222;border:2px solid #555;border-radius:10px;padding:20px 28px;min-width:320px;max-width:92vw;max-height:85vh;overflow-y:auto;display:none;z-index:60}
 .panel h2{margin:0 0 15px;color:#f5c542;font-size:20px;text-align:center}
 .panel .row{display:flex;justify-content:space-between;align-items:center;gap:13px;padding:7px 0;border-bottom:1px solid #333;font-size:14px}
 .panel .row button{width:auto;white-space:nowrap;padding:7px 13px;border:none;border-radius:7px;background:#3a7bd5;color:#fff;font-size:14px;cursor:pointer}
@@ -98,6 +98,17 @@ button, .choice, .back, .codex-tab{touch-action:manipulation}
 .codex-tab{flex:0 0 auto;white-space:nowrap;padding:7px 15px;border-radius:7px;background:#3a3a3a;color:#eee;border:2px solid #666;font-size:14px;cursor:pointer}
 .codex-tab.active{background:#f5c542;color:#222;border-color:#f5c542}
 #codexBody{flex:1;overflow-y:auto;text-align:left;padding:0 6px 40px;-webkit-overflow-scrolling:touch}
+
+/* 更新公告页 */
+#changelogScreen{position:fixed;inset:0;background:#101210;z-index:70;display:none;flex-direction:column;padding:10px 10px 0}
+#changelogScreen.show{display:flex}
+#changelogBody{flex:1;overflow-y:auto;text-align:left;padding:0 6px 40px;-webkit-overflow-scrolling:touch}
+.changelog-ver{color:#f5c542;font-size:16px;font-weight:bold;margin:6px 2px 14px}
+.changelog-list{list-style:none;margin:0;padding:0}
+.changelog-list li{padding:10px 0 12px;border-bottom:1px dashed #2e2e2e}
+.changelog-list li:last-child{border-bottom:none}
+.changelog-list b{display:block;color:#ffdd88;font-size:15px;margin-bottom:5px}
+.changelog-list span{display:block;font-size:13px;color:#c4c4c4;line-height:1.75}
 .codex-item{padding:10px 0 12px;border-bottom:1px dashed #2e2e2e}
 .codex-item:last-child{border-bottom:none}
 .codex-name{color:#ffdd88;font-size:15px;font-weight:bold;margin-bottom:6px}
