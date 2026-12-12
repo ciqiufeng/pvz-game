@@ -55,11 +55,6 @@ document.addEventListener('DOMContentLoaded', function(){
   const cancel = document.getElementById('confirmCancel');
   if (ok) ok.onclick = function(){ const cb = _confirmCb; closeConfirm(); if (cb) cb(); };
   if (cancel) cancel.onclick = function(){ closeConfirm(); };
-  const pb = document.getElementById('precisionBtn');
-  if (pb) pb.onclick = function(){
-    precisionActive = !precisionActive;
-    notify(precisionActive ? '精确打击：大招弹幕汇聚成水平直线' : '精确打击：已关闭，大招恢复散射');
-  };
 });
 
 /* ===== 轻提示：不用原生 alert，原生弹窗会强制退出全屏，且要手动点掉 ===== */
@@ -119,10 +114,13 @@ function openZombieBuffModal(){
     b.className = 'zbuff-btn';
     b.innerHTML = '<span class="zbuff-name">' + o.name + '</span>' + o.desc;
     b.onclick = function(){
-      zombieBuffs[o.id] = true;
-      zombieBuffPickedThisRound = true;
-      m.style.display = 'none';
-      tryNextRound();
+      /* 点词条先弹确认框：确定才选中并进入下一轮，取消则回到列表不选 */
+      openConfirm('确定选择「' + o.name + '」这个词条吗？', function(){
+        zombieBuffs[o.id] = true;
+        zombieBuffPickedThisRound = true;
+        m.style.display = 'none';
+        tryNextRound();
+      });
     };
     box.appendChild(b);
   });
@@ -295,7 +293,7 @@ const CODEX = [
       { name: '爆裂弹头　12000（限 1 次）', desc: ['· 所有爆炸半径 ×1.5，溅射不再衰减。'] },
       { name: '基因重组　10000（限 2 层）', desc: ['· 每层间隔 ÷1.15、伤害 ×1.2。'] },
       { name: '死神之镰　50000（限 1 次）', desc: ['· 本体血量 ≤10% 直接斩杀；黑将军免疫。'] },
-      { name: '精确打击　25000（限 1 次）', desc: ['· 购买后右下角出现按钮，开启后所有超级机枪大招弹幕汇聚成水平直线齐射；普通子弹仍各打各的，子弹数量不变。'] },
+      { name: '精确打击　25000（限 1 次）', desc: ['· 购买后自动生效：所有超级机枪大招弹幕取消 ±10° 散射，每发精准瞄准最近的僵尸；普通子弹仍各打各的，子弹数量不变。'] },
       { name: '魅惑精通　8000（限 10 层）', desc: ['· 魅惑召唤基础概率 5%，每层 +5%，封顶 50%；对魅惑机枪与魅惑超级机枪的召唤同时生效。'] },
       { name: '积分暴涨　2000（前 5 轮随机）', desc: ['· 每回合积分 +500%，第 10 轮后每轮 -10%，保底每轮 100。'] },
       { name: '商店刷新', desc: ['· 商店第 9 轮结束后首次开放，之后每 10 轮（20/30/40…）开放；可花 1000 积分刷新一批在售通用商品。'] }
@@ -473,7 +471,7 @@ const CHANGELOG = {
     ['护甲与减伤实时显示', '右侧面板在减伤旁边实时显示群体护甲：困难模式每回合 +50、简单模式每回合 +5，黑将军光环护甲、黑曜石巨人词条 +1000 一并计入。红眼巨人 10% 减伤只作用于自身，不并入群体、不在面板显示。'],
     ['魅惑系吃力量加成', '普通/特种/武装魅惑僵尸造成的伤害，受我方魅惑机枪、超级魅惑机枪获得的力量影响；特种单只伤害 ×100、武装单只 ×500。'],
     ['商店调整', '商店改为第 9 轮结束后首次开放，之后每 10 轮（20、30、40…）开放；可花 1000 积分刷新一批在售通用商品。'],
-    ['精确打击（25000 积分）', '购买后右下角出现按钮，开启后所有超级机枪的大招弹幕汇聚成一条水平直线齐射；普通子弹仍然各打各的，子弹数量不变。'],
+    ['精确打击（25000 积分）', '购买后自动生效：所有超级机枪的大招弹幕取消 ±10° 散射，每发精准瞄准最近的僵尸；普通子弹仍然各打各的，子弹数量不变。'],
     ['两层魅惑融合', '50 只普通魅惑僵尸融合为特种魅惑巨人（血量=50 只总和×100，咬击=单只×100）；10 只特种魅惑僵尸进一步融合为特种武装魅惑僵尸（血量=10 只总和×500，咬击=单只×500）。'],
     ['新敌方僵尸：黑机枪橄榄副将', '黑机枪橄榄的副将，特性与原铁豆僵尸相同；每损失 1/10 血量，攻速与铁豆伤害升一档，最高为原来的 10 倍。'],
     ['回合结算积分上调', '普通模式每回合基础积分 1000，困难模式 2500。'],
@@ -582,9 +580,6 @@ let boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosi
 
 /* 积分暴涨（前 5 轮随机出现，2000 积分购买）：0 = 没买；5 = 每轮多得 500% */
 let scoreBoost = 0;
-
-/* 精确打击（购买后主动开关）：大招期间把超级机枪大招弹幕压成水平直线齐射 */
-let precisionActive = false;
 
 /* 商店专属词条（全部限买一次，全局共享） */
 let spBuffs = {
@@ -721,10 +716,7 @@ function resetRunState(roles, hard){
   hasGold = false;
   shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0, charmMastery:0 };
   boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosive:false, scythe:false, precision:false };
-  precisionActive = false;
   shopRoll = null;
-  const pb0 = document.getElementById('precisionBtn');
-  if (pb0) pb0.style.display = 'none';
   spBuffs = {
     gunEssence: 0, coldSnap: 0, boomRoar: 0,
     humanSun: false, goldShine: false, absoluteZero: false,
@@ -1295,6 +1287,10 @@ function initRound(){
     const zx = a.x + a.w - 50 - i * slot;
     const zy = a.y + a.h - 40 - ZOMBIE_R;
     zombies.push(makeZombieObj(k, zx, zy));
+    /* 黑机枪橄榄出场时，身旁附带一只副将（不另占名额，仍受总数 20 上限约束） */
+    if (k === 'olive_gunner' && zombies.length < 20){
+      zombies.push(makeZombieObj('olive_gunner_lt', zx - slot, zy));
+    }
   });
 
   /* 黑将军：10 的倍数回合额外登场，不占名额 */
@@ -1783,13 +1779,13 @@ let nearest = null;
         const d = Math.hypot(z.x - p.x, z.y - p.y);
         if (d < nd){ nd = d; nearest = z; }
       }
-      /* 精确打击开启：大招弹幕不追踪、不散射，全部压成水平直线朝右齐射；普通子弹仍各打各的 */
-      const base = precisionActive ? 0 : (nearest ? Math.atan2(nearest.y - p.y, nearest.x - p.x) : 0);
+      /* 精确打击（购买后自动生效）：大招弹幕取消 ±10° 散射，精准指向最近僵尸；普通子弹仍各打各的 */
+      const base = nearest ? Math.atan2(nearest.y - p.y, nearest.x - p.x) : 0;
       const mult = (p.key.indexOf('super') >= 0 && hasGod) ? 3 : 1;
 
       while (p.ultFireTimer >= ultGap){
         p.ultFireTimer -= ultGap;
-        const spread = precisionActive ? 0 : (Math.random() * 2 - 1) * (10 * Math.PI / 180);
+        const spread = boughtOnce.precision ? 0 : (Math.random() * 2 - 1) * (10 * Math.PI / 180);
 
         let bt = 'ult_normal';
         let dmg = 80;
@@ -2991,8 +2987,8 @@ if (won){
     btn.style.display = 'none';
     buffContainer.style.display = 'block';
 
-    /* 商店：第 9 轮首开，之后每 10 轮（20、30、40…）；每次商店回合重新陈列一批 */
-    if (round === 9 || round % 10 === 0){
+    /* 商店：第 9 轮首开，第 10 轮不出（避免连着买两次），之后每 10 轮（20、30、40…）开放；每次商店回合重新陈列一批 */
+    if (round === 9 || (round % 10 === 0 && round >= 20)){
       shopRoll = null;
       shopContainer.style.display = 'block';
       renderShop();
@@ -3140,6 +3136,10 @@ function rollShop(){
     const lv = shopBuffs[item.id] || 0;
     return !(isOnce ? owned : lv >= item.limit);
   });
+  /* 大哥荣耀：选了超级机枪射手 / 赤焰超级且未买，并入刷新池可刷到 */
+  if ((hasRole('super') || hasRole('blaze_super')) && !spBuffs.brotherGlory){
+    avail.push({ id:'brotherGlory', name:'大哥荣耀', cost:25000, limit:1, exclusive:'brotherGlory' });
+  }
   shopRoll = avail.slice().sort(function(){ return Math.random() - 0.5; }).slice(0, 6);
 }
 
@@ -3165,6 +3165,18 @@ function renderShop(){
   /* 通用商品：随机陈列 6 件，可花 1000 积分刷新 */
   if (!shopRoll) rollShop();
   shopRoll.forEach(function(item){
+    /* 专属词条（大哥荣耀等）：从刷新池抽出后按专属购买逻辑处理 */
+    if (item.exclusive){
+      if (spBuffs[item.exclusive]){
+        addBtn(item.name, null, true, null);
+      } else {
+        addBtn(item.name + ' (' + item.cost + ')', '#c08000', false, function(){
+          if (score < item.cost){ notify('积分不足！'); return; }
+          score -= item.cost; spBuffs[item.exclusive] = true; renderShop();
+        });
+      }
+      return;
+    }
     const isOnce = (item.limit === 1);
     const owned = isOnce ? boughtOnce[item.id] : false;
     const lv = shopBuffs[item.id] || 0;
@@ -3233,14 +3245,7 @@ function renderShop(){
     });
   }
 
-  /* 大哥荣耀 → 超级机枪射手 */
-  if (hasRole('super') || hasRole('blaze_super')){
-    if (spBuffs.brotherGlory) addBtn('大哥荣耀', null, true, null);
-    else addBtn('大哥荣耀 (25000)', '#c08000', false, function(){
-      if (score < 25000){ notify('积分不足！'); return; }
-      score -= 25000; spBuffs.brotherGlory = true; renderShop();
-    });
-  }
+  /* 大哥荣耀已并入刷新池（见 rollShop），此处不再固定列出 */
 
   /* 太阳 / 月亮 */
   if (hasRole('sun_god') || hasRole('moon_god')){
@@ -3314,9 +3319,7 @@ function buyShopItem(id){
   if (isOnce) boughtOnce[id] = true;
   else shopBuffs[id] = lv + 1;
   if (id === 'precision'){
-    const pb = document.getElementById('precisionBtn');
-    if (pb) pb.style.display = 'inline-block';
-    notify('精确打击已购买！点击右下角按钮开启直线齐射');
+    notify('精确打击已购买！大招弹幕取消散射、自动精准瞄准最近僵尸。');
   }
   renderShop();
 }
