@@ -1015,10 +1015,11 @@ function tryNextRound(){
     openZombieBuffModal();
     return;
   }
-  if (pendingBuffs.length === 0){
-    notify('至少选择一个强化！');
-    return;
-  }
+  advanceRound();
+}
+
+/* 应用植物强化、回合结算并进入下一回合；pendingBuffs 为空就跳过应用，不再拦截 */
+function advanceRound(){
   pendingBuffs.forEach(function(b){
     const t = buffs[b.target];
     if (b.type === 'speed') t.speed++;
