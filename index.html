@@ -20,6 +20,7 @@
   <div class="row"><span>更新公告</span><button onclick="openChangelog()">打开</button></div>
   <div class="row"><span>全屏</span><button onclick="toggleFullscreen()">切换</button></div>
   <div class="row"><span>伤害飘字</span><button onclick="toggleSetting('showDmgText')">切换</button></div>
+  <div class="row"><span>关闭特效</span><button onclick="toggleSetting('showEffects')">切换</button></div>
   <div class="row"><span>头顶血条</span><button onclick="toggleSetting('showHpBar')">切换</button></div>
   <div class="row"><span>隐藏面板</span><button onclick="toggleSetting('showDetails')">切换</button></div>
   <button class="danger" id="exitConfirmBtn" onclick="confirmExitToMenu()">重新选择阵营</button>
@@ -63,7 +64,7 @@
   <button id="trainBack" onclick="quitTraining()">退出训练</button>
 </div>
 
-<!-- 通用确认弹窗（选人 / 退出阵营 / 僵尸词条复用） -->
+<!-- 通用确认弹窗（选人 / 退出阵营复用） -->
 <div id="confirmModal">
   <div class="save-box confirm-box">
     <h3 id="confirmMsg">确定吗？</h3>

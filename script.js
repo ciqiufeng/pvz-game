@@ -25,7 +25,7 @@ const PLANT_R = 22, DEF_R = 32, ZOMBIE_R = 32, BULLET_R = 7;
 const ZOMBIE_SPEED = 0.05, BULLET_SPEED = 0.6, BITE_INTERVAL = 1000, MIN_ATTACK_GAP = 50;
 const SUN_CAP = 15000;
 
-let settings = { showDmgText:true, showHpBar:true, showDetails:true };
+let settings = { showDmgText:true, showHpBar:true, showDetails:true, showEffects:true };
 function toggleSetting(k){ settings[k] = !settings[k]; }
 function togglePanel(id){
   const p = document.getElementById(id);
@@ -3437,6 +3437,7 @@ ctx.textAlign = 'left';
 
   /* ---- 特效 ---- */
   for (let i = 0; i < effects.length; i++){
+    if (!settings.showEffects) break;   /* 设置里关闭特效：跳过全部粒子/飘字，防卡顿 */
     const e = effects[i];
 if (e.type === 'circle'){
       ctx.beginPath();
