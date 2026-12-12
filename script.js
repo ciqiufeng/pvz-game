@@ -26,7 +26,14 @@ const ZOMBIE_SPEED = 0.05, BULLET_SPEED = 0.6, BITE_INTERVAL = 1000, MIN_ATTACK_
 const SUN_CAP = 15000;
 
 let settings = { showDmgText:true, showHpBar:true, showDetails:true, showEffects:true };
-function toggleSetting(k){ settings[k] = !settings[k]; }
+const SETTING_LABELS = { showDmgText:'伤害飘字', showEffects:'关闭特效', showHpBar:'头顶血条', showDetails:'隐藏面板' };
+function refreshSettingBtns(){
+  Object.keys(SETTING_LABELS).forEach(function(k){
+    const btn = document.getElementById('set_'+k);
+    if (btn) btn.textContent = SETTING_LABELS[k] + '：' + (settings[k] ? '开' : '关');
+  });
+}
+function toggleSetting(k){ settings[k] = !settings[k]; refreshSettingBtns(); }
 function togglePanel(id){
   const p = document.getElementById(id);
   p.style.display = p.style.display === 'block' ? 'none' : 'block';
@@ -51,6 +58,7 @@ function closeConfirm(){
   _confirmCb = null;
 }
 document.addEventListener('DOMContentLoaded', function(){
+  refreshSettingBtns();
   const ok = document.getElementById('confirmOk');
   const cancel = document.getElementById('confirmCancel');
   if (ok) ok.onclick = function(){ const cb = _confirmCb; closeConfirm(); if (cb) cb(); };
@@ -114,13 +122,11 @@ function openZombieBuffModal(){
     b.className = 'zbuff-btn';
     b.innerHTML = '<span class="zbuff-name">' + o.name + '</span>' + o.desc;
     b.onclick = function(){
-      /* 点词条先弹确认框：确定才选中并进入下一轮，取消则回到列表不选 */
-      openConfirm('确定选择「' + o.name + '」这个词条吗？', function(){
-        zombieBuffs[o.id] = true;
-        zombieBuffPickedThisRound = true;
-        m.style.display = 'none';
-        tryNextRound();
-      });
+      /* 点词条直接选中并进入下一轮，不再弹确认框 */
+      zombieBuffs[o.id] = true;
+      zombieBuffPickedThisRound = true;
+      m.style.display = 'none';
+      tryNextRound();
     };
     box.appendChild(b);
   });
@@ -3435,10 +3441,10 @@ ctx.textAlign = 'left';
   }
 
 
-  /* ---- 特效 ---- */
-  for (let i = 0; i < effects.length; i++){
-    if (!settings.showEffects) break;   /* 设置里关闭特效：跳过全部粒子/飘字，防卡顿 */
-    const e = effects[i];
+  /* ---- 特效（设置里关闭特效时整块跳过，防卡顿） ---- */
+  if (settings.showEffects){
+    for (let i = 0; i < effects.length; i++){
+      const e = effects[i];
 if (e.type === 'circle'){
       ctx.beginPath();
       ctx.arc(e.x, e.y, e.r, 0, Math.PI*2);
@@ -3456,6 +3462,7 @@ if (e.type === 'circle'){
       ctx.strokeText(e.text, e.x - 15, e.y);
       ctx.fillText(e.text, e.x - 15, e.y);
       ctx.globalAlpha = 1;
+    }
     }
   }
 

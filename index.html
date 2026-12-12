@@ -19,10 +19,10 @@
   <div class="row"><span>图鉴</span><button onclick="openCodex()">打开</button></div>
   <div class="row"><span>更新公告</span><button onclick="openChangelog()">打开</button></div>
   <div class="row"><span>全屏</span><button onclick="toggleFullscreen()">切换</button></div>
-  <div class="row"><span>伤害飘字</span><button onclick="toggleSetting('showDmgText')">切换</button></div>
-  <div class="row"><span>关闭特效</span><button onclick="toggleSetting('showEffects')">切换</button></div>
-  <div class="row"><span>头顶血条</span><button onclick="toggleSetting('showHpBar')">切换</button></div>
-  <div class="row"><span>隐藏面板</span><button onclick="toggleSetting('showDetails')">切换</button></div>
+  <div class="row"><span>伤害飘字</span><button id="set_showDmgText" onclick="toggleSetting('showDmgText')">伤害飘字：开</button></div>
+  <div class="row"><span>关闭特效</span><button id="set_showEffects" onclick="toggleSetting('showEffects')">关闭特效：开</button></div>
+  <div class="row"><span>头顶血条</span><button id="set_showHpBar" onclick="toggleSetting('showHpBar')">头顶血条：开</button></div>
+  <div class="row"><span>隐藏面板</span><button id="set_showDetails" onclick="toggleSetting('showDetails')">隐藏面板：开</button></div>
   <button class="danger" id="exitConfirmBtn" onclick="confirmExitToMenu()">重新选择阵营</button>
   <button onclick="togglePanel('settingsPanel')">关闭</button>
 </div>
