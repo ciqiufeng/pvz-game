@@ -10,14 +10,14 @@
 <canvas id="game"></canvas>
 
 <div class="topbar">
-  <button onclick="toggleStats()">伤害统计</button>
   <button onclick="togglePanel('settingsPanel')">设置</button>
-  <button onclick="openCodex()">图鉴</button>
-  <button id="fullscreenBtn" onclick="toggleFullscreen()">全屏</button>
 </div>
 
 <div class="panel" id="settingsPanel">
   <h2>设置</h2>
+  <div class="row"><span>伤害统计</span><button onclick="toggleStats()">打开</button></div>
+  <div class="row"><span>图鉴</span><button onclick="openCodex()">打开</button></div>
+  <div class="row"><span>全屏</span><button onclick="toggleFullscreen()">切换</button></div>
   <div class="row"><span>伤害飘字</span><button onclick="toggleSetting('showDmgText')">切换</button></div>
   <div class="row"><span>头顶血条</span><button onclick="toggleSetting('showHpBar')">切换</button></div>
   <div class="row"><span>隐藏面板</span><button onclick="toggleSetting('showDetails')">切换</button></div>

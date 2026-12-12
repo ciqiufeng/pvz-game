@@ -6,8 +6,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#1a1a1a;color:#eee;f
 button, .choice, .back, .codex-tab{touch-action:manipulation}
 
 /* ===== 顶栏（原版小尺寸） ===== */
-.topbar{position:fixed;top:40px;left:50%;transform:translateX(-50%);display:flex;gap:10px;z-index:10;flex-wrap:wrap;justify-content:center}
-.topbar button{padding:7px 15px;border:none;border-radius:7px;cursor:pointer;background:#3a7bd5;color:#fff;font-size:14px}
+.topbar{position:fixed;top:40px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:10;flex-wrap:wrap;justify-content:center}
+.topbar button{padding:5px 12px;border:none;border-radius:6px;cursor:pointer;background:#3a7bd5;color:#fff;font-size:12px}
 .topbar button:hover{background:#5a9bf5}
 
 /* ===== 通用弹窗面板（原版小尺寸） ===== */
