@@ -1459,6 +1459,7 @@ const isAsh = !!opt.ash;
     if (z.isDummy){
       /* 木桩被打空血：立刻重置满血，继续测 */
       z.hp = z.maxHp;
+      z.barHp = z.maxHp;
       effects.push({ type:'text', x:z.x, y:z.y-z.r-16, text:'木桩重置', life:1200, maxLife:1200, color:'#ffdd44' });
     } else {
       killZombie(z);
@@ -3590,12 +3591,18 @@ drawn = true;
           break;
         }
       }
-      if (!drawn && z.leaderArmor > 0){
+      if (!drawn && z.leaderArmor > 0 && z.maxArmor > 0){
         drawHPBar(z.x, z.y - z.r - 14, 80, 6, z.leaderArmor / z.maxArmor, '#ff4444');
         drawn = true;
       }
       if (!drawn){
-        drawHPBar(z.x, z.y - z.r - 14, 80, 6, z.hp / z.maxHp, '#d9534f');
+        /* 本体红条：显示血量 barHp 每帧平滑逼近真实血量，大伤害缓缓下降，
+           不会瞬间扣到底或出现空槽；护甲条/层条逻辑不动 */
+        if (z.barHp === undefined || z.barHp === null) z.barHp = z.hp;
+        z.barHp += (z.hp - z.barHp) * 0.15;
+        if (Math.abs(z.barHp - z.hp) < Math.max(1, z.maxHp * 0.001)) z.barHp = z.hp;
+        const mh = z.maxHp > 0 ? z.maxHp : 1;
+        drawHPBar(z.x, z.y - z.r - 14, 80, 6, z.barHp / mh, '#d9534f');
       }
     }
 
