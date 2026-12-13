@@ -264,7 +264,7 @@ const CODEX = [
       ]},
       { name: '铁豆机枪射手', desc: [
         '· 面板：300 血 / 2 秒一组 / 4 发 / 单发 800，普通机枪开火模板。',
-        '· 新特性「击退」：基础 5% 概率把命中的非免疫僵尸推到场外直接抹除（不参与死亡结算）；领袖默认免疫击退。',
+        '· 新特性「击退」：基础 5% 概率把命中的非免疫僵尸沿子弹方向往后推 20px（不直接击杀）；被推出屏幕的僵尸直接抹除、不参与死亡结算，究极小鬼国王除外（走自身外逃重生）；领袖默认免疫击退。',
         '· 铁豆为灰银色（#b8bcc4）；场上存在铁豆机枪射手或铁豆超级机枪射手时，商店才刷出专属词条「重击」。'
       ]}
     ]
@@ -305,7 +305,7 @@ const CODEX = [
       ]},
       { name: '铁豆超级机枪射手', desc: [
         '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 800，超级机枪模板、带大招体系；大招连发铁豆。',
-        '· 新特性「击退」：基础 5% 概率把命中的非免疫僵尸推到场外直接抹除；领袖默认免疫击退。',
+        '· 新特性「击退」：基础 5% 概率把命中的非免疫僵尸沿子弹方向往后推 20px（不直接击杀）；被推出屏幕的僵尸直接抹除，究极小鬼国王除外；领袖默认免疫击退。',
         '· 铁豆为灰银色（#b8bcc4）。'
       ]}
     ]
@@ -390,7 +390,7 @@ const CODEX = [
       ]},
       { name: '重击　10000（限 10 次）', desc: [
         '· 仅当场上存在铁豆机枪射手或铁豆超级机枪射手时才在商店刷出。',
-        '· 每次购买击退概率 +5%（基础 5% + 层数 ×5%），封顶 50%；击退把命中的非免疫僵尸推到场外直接抹除。'
+        '· 每次购买击退概率 +5%（基础 5% + 层数 ×5%），封顶 50%；击退把命中的非免疫僵尸往后推 20px，推出屏幕才抹除。'
       ]}
     ]
   },
@@ -409,7 +409,7 @@ const CODEX = [
         '· 只要在场，给全场普通僵尸提供 90% 减伤；领袖自身不吃群体护甲。',
         '· 出场规则：10 倍数波固定出领袖时从领袖池（黑曜石巨人 / 铁豆领袖）随机抽，本单位为池内之一；50 波后每波 2% 概率随机出 1~2 只；前 50 波常规波不出。'
       ]},
-      { name: '黑机枪橄榄僵尸', desc: ['· 6000 血 / 啃 100 / 移速 1.5625；每 0.1 秒发射一发灰银色铁豌豆（80 伤害），飞行命中最近植物。'] },
+      { name: '黑机枪橄榄僵尸', desc: ['· 6000 血 / 啃 100 / 移速 1.5625；每 0.1 秒发射一发灰银色铁豌豆（80 伤害），敌方版本飞向最近植物。', '· 被超级魅惑菇招过来的魅惑版本，会反过来朝最近的敌方僵尸射同样的铁豆（80 伤害），加入我方火力。'] },
       { name: '黑机枪橄榄副将', desc: [
         '· 敌方单位，基础特性与黑机枪橄榄相同（6000 血 / 啃 100 / 移速 1.5625 / 铁豌豆 80）。',
         '· 每损失 1/10 血量，攻速与铁豆伤害升一档，最高为原来的 10 倍。'
@@ -2306,21 +2306,26 @@ function onBulletHit(b, z){
   /* ---- 黑将军禁疗：治疗转反伤（这里体现为回复无效，见 loop） ---- */
   damageZombie(z, dmg, b.x, b.y, b.sourceName, { crit: b.crit, pierceArmor: b.pierce });
 
-  /* ---- 铁豆击退：基础 5%，重击每层 +5%，封顶 50%；领袖默认全免疫，免疫者不被击退；
-     金鸡游艇国王不免疫击退（被击退走死亡结算，原地生成究极小鬼国王），
-     究极小鬼国王被击退到场外后按逃跑逻辑重生金鸡游艇国王 ---- */
+  /* ---- 铁豆击退：基础 5%，重击每层 +5%，封顶 50%；命中后沿子弹前进方向把僵尸往后推 20px（不直接击杀）；
+     被推出屏幕的普通僵尸直接抹除；究极小鬼国王有单独外逃重生逻辑，不在此抹除 ---- */
   const kbAllowed = (!z.leader || z.impKing || z.impKingEscape) && !z.immuneKnockback;
   if (b.knockback && !z.dead && kbAllowed){
     const kbProb = Math.min(0.5, 0.05 + 0.05 * (shopBuffs.heavyHit || 0));
     if (Math.random() < kbProb){
+      /* 沿子弹前进方向把僵尸往后推 20px */
+      let kbx = b.vx, kby = b.vy;
+      const kbl = Math.hypot(kbx, kby) || 1;
+      z.x += kbx / kbl * 20;
+      z.y += kby / kbl * 20;
+      effects.push({ type:'text', x:z.x, y:z.y - 40, text:'击退！', life:1000, maxLife:1000, color:'#d8dde4' });
+      /* 出屏抹除；小鬼国王除外，交给自身逃跑重生逻辑 */
       if (z.impKingEscape){
         z.knockedOut = true;
-      } else if (z.impKing){
-        killZombie(z);
       } else {
-        z.dead = true;
+        const ka = arena();
+        const out = z.x - z.r < ka.x || z.x + z.r > ka.x + ka.w || z.y - z.r < ka.y || z.y + z.r > ka.y + ka.h;
+        if (out) z.dead = true;
       }
-      effects.push({ type:'text', x:z.x, y:z.y - 40, text:'击退！', life:1000, maxLife:1000, color:'#d8dde4' });
     }
   }
 
@@ -2694,39 +2699,62 @@ if (z.bleedTick >= 500){
       }
     }
 
-    /* ---- 黑机枪橄榄：每 0.1 秒发射铁豌豆（独立实体子弹，灰银色 #b8bcc4，飞向最近植物） ---- */
-    /* 魅惑/召唤来的 gunner 不向植物开火（只近战作战） */
-    if (z.gunner && !z.isCharmed){
+    /* ---- 黑机枪橄榄：每 0.1 秒发射铁豌豆（独立实体子弹，灰银色 #b8bcc4） ---- */
+    /* 非魅惑：飞向最近植物（enemyBullets，打植物）；被超级魅惑菇招过来的魅惑 gunner：
+       朝最近敌方僵尸射铁豆，进我方 bullets 池打僵尸，与原敌方火力一致（80/0.1s） */
+    if (z.gunner){
       z.gunTimer -= dt;
       if (z.gunTimer <= 0){
-        /* 副将：每损失 1/10 血量，攻速与铁豆伤害升一档，封顶原 10 倍；整装待发（rally）铁豆基础 ×5 */
-        const rallyBase = zombieBuffs.rally ? 5 : 1;
-        let interval = 100, ironDmg = 80 * rallyBase;
-        if (z.lieutenant){
-          const lost = 1 - z.hp / z.maxHp;
-          const stage = Math.min(10, Math.floor(lost * 10));
-          const mult = Math.min(10, 1 + stage);
-          interval = 100 / mult;
-          ironDmg = 80 * rallyBase * mult;
-        }
-        z.gunTimer = interval;
-        let tp = null, nd = Infinity;
-        for (let pi = 0; pi < plants.length; pi++){
-          const p = plants[pi];
-          if (p.hp <= 0) continue;
-          const d = Math.hypot(p.x - z.x, p.y - z.y);
-          if (d < nd){ nd = d; tp = p; }
-        }
-        if (tp){
-          const ang = Math.atan2(tp.y - z.y, tp.x - z.x);
-          const IRON_SPD = 0.35;
-          enemyBullets.push({
-            x: z.x, y: z.y,
-            vx: Math.cos(ang) * IRON_SPD,
-            vy: Math.sin(ang) * IRON_SPD,
-            damage: ironDmg, dead: false, type: 'ironpea'
-          });
-          /* 删去每发开火的「铁豌豆」刷屏文字，只留子弹本体 */
+        if (z.isCharmed){
+          /* 魅惑机枪橄榄：找最近的非魅惑敌方僵尸，朝它射铁豆 */
+          z.gunTimer = 100;
+          let tp = null, nd = Infinity;
+          for (let j = 0; j < zombies.length; j++){
+            const o = zombies[j];
+            if (o.dead || o.isCharmed) continue;
+            const d = Math.hypot(o.x - z.x, o.y - z.y);
+            if (d < nd){ nd = d; tp = o; }
+          }
+          if (tp){
+            const ang = Math.atan2(tp.y - z.y, tp.x - z.x);
+            const IRON_SPD = 0.35;
+            bullets.push({
+              x: z.x, y: z.y,
+              vx: Math.cos(ang) * IRON_SPD,
+              vy: Math.sin(ang) * IRON_SPD,
+              damage: 80, dead: false, type: 'iron'
+            });
+          }
+        } else {
+          /* 副将：每损失 1/10 血量，攻速与铁豆伤害升一档，封顶原 10 倍；整装待发（rally）铁豆基础 ×5 */
+          const rallyBase = zombieBuffs.rally ? 5 : 1;
+          let interval = 100, ironDmg = 80 * rallyBase;
+          if (z.lieutenant){
+            const lost = 1 - z.hp / z.maxHp;
+            const stage = Math.min(10, Math.floor(lost * 10));
+            const mult = Math.min(10, 1 + stage);
+            interval = 100 / mult;
+            ironDmg = 80 * rallyBase * mult;
+          }
+          z.gunTimer = interval;
+          let tp = null, nd = Infinity;
+          for (let pi = 0; pi < plants.length; pi++){
+            const p = plants[pi];
+            if (p.hp <= 0) continue;
+            const d = Math.hypot(p.x - z.x, p.y - z.y);
+            if (d < nd){ nd = d; tp = p; }
+          }
+          if (tp){
+            const ang = Math.atan2(tp.y - z.y, tp.x - z.x);
+            const IRON_SPD = 0.35;
+            enemyBullets.push({
+              x: z.x, y: z.y,
+              vx: Math.cos(ang) * IRON_SPD,
+              vy: Math.sin(ang) * IRON_SPD,
+              damage: ironDmg, dead: false, type: 'ironpea'
+            });
+            /* 删去每发开火的「铁豌豆」刷屏文字，只留子弹本体 */
+          }
         }
       }
     }
