@@ -108,7 +108,9 @@ function confirmExitToMenu(){
 /* 敌方强化词条：只列还没选过的，选过的不再出现、不可重复；全选完不再弹窗 */
 const ZOMBIE_BUFF_DEFS = [
   { id:'ghostBanner', name:'亡魂将旗', desc:'黑将军所有属性翻倍、所有成长翻倍：每 3 秒移速 +1.0、啃咬 ×4（封顶 100 万）。' },
-  { id:'obsidianArmor', name:'黑曜石巨人词条', desc:'黑曜石巨人在场时，给全场僵尸额外 +1000 护甲。' }
+  { id:'obsidianArmor', name:'黑曜石巨人词条', desc:'黑曜石巨人在场时，给全场僵尸额外 +1000 护甲。' },
+  { id:'dodge', name:'闪避', desc:'10% 概率闪避本次攻击只受 1 血，闪避时回复 1000 血；选择该词条后闪避率升到 15%。' },
+  { id:'rally', name:'整装待发', desc:'僵尸方铁豆基础伤害 ×5；黑橄榄机枪将军出场额外召 5 只机枪黑橄榄副将（不计出怪上限）；将军每次攻击 2% 概率放大招，向外散射 150 颗额外子弹，单次只触发一次、须释放完毕才能再触发，子弹数量与伤害只吃自身攻速倍率（封顶 10 倍）。' }
 ];
 function openZombieBuffModal(){
   const box = document.getElementById('zombieBuffOptions');
@@ -161,9 +163,9 @@ const CODEX = [
         '· 保存会把当前选择存入本地；套用会一键选上并可直接进入下一回合。'
       ]},
       { name: '刷怪规则', desc: [
-        '· 数量 = min(10, 3 + 回合数/2)；同一种僵尸最多同时 4 只；场上僵尸总数硬上限 20 只。',
+        '· 数量随波次增长：50 波前 min(10, 3 + 回合数/2)，50 波后向 20 封顶（min(20, 回合数×0.4 + 10)）；场上僵尸总数硬上限 20 只，不再限制同种数量。',
         '· 第 1~2 回合不会出现任何巨人。',
-        '· 领袖出场：10 倍数波固定出黑曜石领袖（第 10 波 1 只，20/30/40/50 波上限 2 只，同场最多 2 个）；50 波后每波 2% 概率随机出 1~2 只；前 50 波常规波不出领袖。',
+        '· 领袖出场：第 10 回合起逢 10 的倍数回合（10/20/30/40/50…）固定出，基础 1 只，每多 10 回合上限 +1、封顶 3 只，从领袖池（黑曜石领袖 / 铁豆领袖 / 金鸡游艇国王）随机抽；50 回合后每波 2% 概率另随机出 1~2 只，两套并行；前 50 波常规波不出领袖。',
         '· 第 10、20、30…回合额外刷 1 只黑将军，不占名额。'
       ]},
       { name: '加成公式', desc: [
@@ -188,7 +190,7 @@ const CODEX = [
         '· 爆炸半径 70，溅射伤害与本体相同，不衰减；力量成长 80%/层。'
       ]},
       { name: '魅惑机枪', desc: [
-        '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 80。',
+        '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 800。',
         '· 每发命中 5% 概率把该僵尸变成我方魅惑僵尸（240 血 / 啃 50）。'
       ]},
       { name: '火焰机枪', desc: [
@@ -200,11 +202,11 @@ const CODEX = [
         '· 命中挂红温：受伤 ×1.6，死亡触发连环尸爆（2000 伤害）；红温会被冰弹清除。'
       ]},
       { name: '寒冰机枪', desc: [
-        '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 80。',
+        '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 320。',
         '· 每发 +20 冰冻值，命中挂 5 秒减速；冻结中受伤 ×4，绝对零度 ×16。'
       ]},
       { name: '毒机枪', desc: [
-        '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 120，叠蒜毒并生成毒瘴。',
+        '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 720，叠蒜毒并生成毒瘴。',
         '· 毒瘴每 250ms 造成 20 × 层数 × (1 + 0.6 × 毒力量层)。',
         '· 毒瘴范围内没有僵尸时立即消失；同时存在上限仍为 2 个。'
       ]},
@@ -222,8 +224,13 @@ const CODEX = [
       ]},
       { name: '卷涡弩炮', desc: [
         '· 面板：300 血 / 3 秒一组 / 每组 1 发 / 单发 500，最多穿透 3 个僵尸。',
-        '· 普攻命中后原地生成螺旋：每 0.02 秒一次单次 50，持续 2 秒，半径 40，最多同时存在 5 个。',
+        '· 普攻命中后原地生成螺旋：每 0.02 秒一次单次 100，持续 2 秒，半径 40，最多同时存在 5 个。',
         '· 无大招；专属词条留待后续版本。'
+      ]},
+      { name: '铁豆机枪射手', desc: [
+        '· 面板：300 血 / 2 秒一组 / 4 发 / 单发 800，普通机枪开火模板。',
+        '· 新特性「击退」：基础 5% 概率把命中的非免疫僵尸推到场外直接抹除（不参与死亡结算）；领袖默认免疫击退。',
+        '· 铁豆为灰银色（#b8bcc4）；场上存在铁豆机枪射手或铁豆超级机枪射手时，商店才刷出专属词条「重击」。'
       ]}
     ]
   },
@@ -237,7 +244,7 @@ const CODEX = [
         '· 基础概率 2%，机枪本色每层 +5%；大哥荣耀概率 ×3 再 +23%，全部伤害 ×3。'
       ]},
       { name: '超级机枪射手', desc: [
-        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 80。',
+        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 800。',
         '· 大招子弹随机四选一：普通 / 魅惑 / 火焰 / 寒冰。'
       ]},
       { name: '寒冰超级机枪射手', desc: [
@@ -260,6 +267,11 @@ const CODEX = [
       ]},
       { name: '火焰超级机枪', desc: [
         '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 500，保留火焰溅射；大招连发火焰弹（ult_fire）。'
+      ]},
+      { name: '铁豆超级机枪射手', desc: [
+        '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 800，超级机枪模板、带大招体系；大招连发铁豆。',
+        '· 新特性「击退」：基础 5% 概率把命中的非免疫僵尸推到场外直接抹除；领袖默认免疫击退。',
+        '· 铁豆为灰银色（#b8bcc4）。'
       ]}
     ]
   },
@@ -270,9 +282,13 @@ const CODEX = [
       { name: '黑曜石坚果', desc: ['· 24000 血，每次受击最多吃 1000；每 15 秒回 1500 + 最大血量 10%。'] },
       { name: '玄钢坚果', desc: ['· 16000 血，每次受击最多吃 1000；每 15 秒回 1500；被啃时反伤 10% × 力量层。'] },
       { name: '曜辰坚果（金蛋）', desc: [
-        '· 20000 血，限伤 1000，不会被一口秒杀；开洞生成黑洞，濒死回溯回半血 + 一层盾。'
+        '· 20000 血，限伤 1000，不会被一口秒杀；护盾叠加显示在血条下方。',
+        '· 护盾减少一半时触发回溯：回滚到最近 4 秒前的血量 + 护盾快照，触发后进 10 秒冷却。',
+        '· 开洞瞬间获得 16000 护盾；黑洞生成在正前方朝僵尸一侧，可吸收僵尸方子弹，坍缩伤害吃召唤植物的力量加成。'
       ]},
-      { name: '玄钢地刺', desc: ['· 8000 血，每 0.5 秒对同格僵尸造成 2 次 600 × 力量；离开本格挂 4 秒流血。'] },
+      { name: '玄钢地刺', desc: ['· 8000 血，限伤 50；只被砸击型（巨人这类）打到，普通啃咬与子弹打不到；每 0.5 秒对同格僵尸造成 2 次 600 × 力量；离开本格挂 4 秒流血。'] },
+      { name: '堡垒坚果', desc: ['· 64000 血，无任何限伤，纯肉盾防御，无额外机制。'] },
+      { name: '黑曜石堡垒坚果', desc: ['· 96000 血，限伤 800；每 15 秒回最大血量 10% + 2500。', '· 受击记录敌方打出的原始伤害（过限伤/减伤之前），下次受击先把记录值反弹出去再记录本次新值；无词条时记录值÷场上僵尸总数平分给全屏僵尸，吃红温全局加伤，非真实伤害、过敌方减伤。'] },
       { name: '太阳神', desc: [
         '· 面板：300 血 / 2 秒一组 / 5 发 / 单发 300；每 30 发（人造太阳 15 发）召唤太阳球 15 秒。',
         '· 太阳在场每秒 +150 阳光；太阳每次命中僵尸 +200 阳光。',
@@ -282,6 +298,11 @@ const CODEX = [
       { name: '月亮神', desc: [
         '· 面板：300 血 / 2 秒一组 / 5 发 / 单发 150；每 30 发召唤月亮球 15 秒。',
         '· 基础每秒全场回血 500 × 月亮数量；金光 ×2、人造太阳 ×3、场上有太阳 ×2、半血植物 ×3。'
+      ]},
+      { name: '超级魅惑菇', desc: [
+        '· 召唤系植物（非射手）：每 8 秒从菇所在位置召唤一波，每波随机 3~9 只，可重复召唤、无上限。',
+        '· 召唤单位半径 10，朝僵尸方移动作战，没有存在时间、活到被打死；血量 = 同模型敌方僵尸的 1/10 并随回合成长，吃超级魅惑菇的力量加成，特性同原僵尸阵营。',
+        '· 召唤池加权：黑橄榄僵尸 25%、黑橄榄高坚果 20%、自爆小丑僵尸 20%、黑机枪橄榄僵尸 20%、红眼巨人 15%；领袖、副将不进池；不可融合。'
       ]}
     ]
   },
@@ -302,6 +323,8 @@ const CODEX = [
       { name: '精确打击　25000（限 1 次）', desc: ['· 购买后自动生效：所有超级机枪大招弹幕取消 ±10° 散射，每发精准瞄准最近的僵尸；普通子弹仍各打各的，子弹数量不变。'] },
       { name: '魅惑精通　8000（限 10 层）', desc: ['· 魅惑召唤基础概率 5%，每层 +5%，封顶 50%；对魅惑机枪与魅惑超级机枪的召唤同时生效。'] },
       { name: '积分暴涨　2000（前 5 轮随机）', desc: ['· 每回合积分 +500%，第 10 轮后每轮 -10%，保底每轮 100。'] },
+      { name: '冰萃火炼　25000', desc: ['· 黑曜石坚果、玄钢坚果、玄钢地刺、黑曜石堡垒坚果受到的伤害全部 ÷2。'] },
+      { name: '连锁玄营　25000', desc: ['· 黑曜石堡垒坚果反伤不再平均分摊，每个僵尸都吃完整记录值；先叠红温等全局加伤，最后 ×2；非真实伤害、过敌方减伤。'] },
       { name: '商店刷新', desc: ['· 商店第 9 轮结束后首次开放，之后每 10 轮（20/30/40…）开放；可花 1000 积分刷新一批在售通用商品。'] }
     ]
   },
@@ -329,6 +352,10 @@ const CODEX = [
         '· 瘴印叠层概率 7.5%→20%（仅本植物自身命中），上限降为 2 层。',
         '· 满层爆发：4000 + 10% 最大生命真伤（4000 吃力量）；触发后互斥回叠 20% 叠 6 / 30% 叠 5 / 50% 叠 4。',
         '· 超限连续引爆：6 层爆 3 次、5 层爆 2 次余 1、4 层爆 2 次；附带攻速 +100%（2 秒一组 → 1 秒一组）。'
+      ]},
+      { name: '重击　10000（限 10 次）', desc: [
+        '· 仅当场上存在铁豆机枪射手或铁豆超级机枪射手时才在商店刷出。',
+        '· 每次购买击退概率 +5%（基础 5% + 层数 ×5%），封顶 50%；击退把命中的非免疫僵尸推到场外直接抹除。'
       ]}
     ]
   },
@@ -341,16 +368,46 @@ const CODEX = [
       { name: '黑橄榄僵尸', desc: ['· 15000 血 / 蓝壳 4000 / 啃 300 / 移速 1.5 倍。'] },
       { name: '黑橄榄高坚果 / 铁桶黑橄榄高坚果', desc: ['· 双层壳；铁桶黑橄榄 26000 血，是黑将军转化后的形态。'] },
       { name: '自爆小丑僵尸', desc: ['· 5000 血 / 啃 100 / 移速 2 倍；贴身 3 秒自爆，半径 150 秒杀植物。'] },
-      { name: '各色巨人（白/蓝/黄/绿/红）', desc: ['· 白眼 30000、蓝眼 38000、黄眼 45000、绿眼 52000、红眼 60000，啃 1800。', '· 红眼自带 10% 减伤，只作用于自身，不并入群体；半血觉醒各有召唤/加速/免红温等效果。'] },
+      { name: '各色巨人（白/蓝/黄/绿/红）', desc: ['· 白眼 30000、蓝眼 38000、黄眼 45000、绿眼 52000、红眼 60000，啃 1800。', '· 白眼半血投掷 1 只小鬼僵尸，黄眼半血投掷 5 只小鬼僵尸；红眼自带 10% 减伤，只作用于自身，不并入群体；半血觉醒各有召唤/加速/免红温等效果。'] },
       { name: '究极黑曜石巨人（领袖）', desc: [
         '· 48000 血 / 黑曜石护甲 32000 / 自带 90% 减伤 / 移速为普通僵尸一半。',
         '· 只要在场，给全场普通僵尸提供 90% 减伤；领袖自身不吃群体护甲。',
-        '· 出场规则：10 倍数波固定出（第 10 波 1 只，20/30/40/50 波上限 2 只）；50 波后每波 2% 概率随机出 1~2 只；前 50 波常规波不出。'
+        '· 出场规则：10 倍数波固定出领袖时从领袖池（黑曜石巨人 / 铁豆领袖）随机抽，本单位为池内之一；50 波后每波 2% 概率随机出 1~2 只；前 50 波常规波不出。'
       ]},
-      { name: '黑机枪橄榄僵尸', desc: ['· 6000 血 / 啃 100 / 移速 1.5625；每 0.1 秒发射一发灰棕色铁豌豆（80 伤害），飞行命中最近植物。'] },
+      { name: '黑机枪橄榄僵尸', desc: ['· 6000 血 / 啃 100 / 移速 1.5625；每 0.1 秒发射一发灰银色铁豌豆（80 伤害），飞行命中最近植物。'] },
       { name: '黑机枪橄榄副将', desc: [
         '· 敌方单位，基础特性与黑机枪橄榄相同（6000 血 / 啃 100 / 移速 1.5625 / 铁豌豆 80）。',
         '· 每损失 1/10 血量，攻速与铁豆伤害升一档，最高为原来的 10 倍。'
+      ]},
+      { name: '黑橄榄副将', desc: [
+        '· 血 24000；一类壳层韧性 15000、二类桶层韧性 8000。',
+        '· 防具还在时每 3 秒回复防具总韧性的 1/5（只回防具韧性、不回血量），防具掉光后停止回复也不回血。',
+        '· 免疫击退 / 黄油 / 定身 / 寒冷（冰冻），不免疫红温；被它啃到的植物 3 秒内无法回血。'
+      ]},
+      { name: '铁豆领袖（首领）', desc: [
+        '· 每 0.5 秒射一颗铁豆，铁豆基础伤害 80；每损失 1/10（10%）血，铁豆伤害 ×5、攻速 ×2（叠加乘算），单发伤害封顶为基础 80 的 50 倍（4000），攻速最高 ×20 封顶。',
+        '· 移速比普通高坚果僵尸快 2.5 倍；啃食伤害 350/秒。',
+        '· 免疫击退 / 黄油 / 定身 / 寒冷 / 魅惑 / 眩晕 / 吞噬；在场固定召唤 2 只黑橄榄机枪射手僵尸（自带增伤的副将），召唤独立、不同生共死。'
+      ]},
+      { name: '小鬼僵尸', desc: [
+        '· 240 血 / 啃 50 / 移速 1.5 倍 / 半径 10；由白眼、黄眼巨人半血时投掷出场。'
+      ]},
+      { name: '金鸡游艇国王（领袖）', desc: [
+        '· 48000 血，外加一类游艇护甲 24000；冲撞伤害 2000，移速 5 倍，半径 35。',
+        '· 在场给全场僵尸 +20% 移速；撞到防碾压植物被击退 50px、顶回后继续撞，撞到不防碾压植物直接碾压。',
+        '· 不免疫击退，其余异常全免疫；被击败时原地生成究极小鬼国王。'
+      ]},
+      { name: '究极小鬼国王（领袖）', desc: [
+        '· 32000 血 / 移速 2 倍 / 半径 25；只逃跑、不攻击不魅惑，向屏幕下方外逃。',
+        '· 逃出场外或被击退到场外后，在僵尸生成点重新生成一只满血金鸡游艇国王；天生 10% 概率闪避本次攻击只受 1 血。'
+      ]},
+      { name: '僵尸词条·闪避', desc: [
+        '· 10% 概率闪避本次攻击只掉 1 血，闪避时回复 1000 血；选择该词条后闪避率升到 15%。'
+      ]},
+      { name: '僵尸词条·整装待发', desc: [
+        '· 僵尸方铁豆基础伤害 ×5。',
+        '· 黑橄榄机枪将军出场额外召 5 只机枪黑橄榄副将，不计入出怪上限。',
+        '· 将军每次攻击 2% 概率放大招，向外散射 150 颗额外子弹，单次只触发一次、须释放完毕才能再触发，子弹数量与伤害只吃自身攻速倍率（封顶 10 倍）。'
       ]},
       { name: '黑将军（首领）', desc: [
         '· 96000 血 / 啃 200 / 移速 1.5 倍 / 体积 2 倍；与黑曜石领袖是两类不同首领。',
@@ -391,7 +448,7 @@ const CODEX = [
         '· 瘴印：满层清除爆发真伤；印落瘴爆下上限 2 层、20% 叠层、4000 + 10% 最大生命，并超限连续引爆。'
       ]},
       { name: '黑洞 / 护甲限伤', desc: [
-        '· 黑洞吸怪吸弹，坍缩伤害 = 500 + 吸收弹伤 ×0.7；灰烬值斩杀对黑将军与黑曜石领袖无效。',
+        '· 黑洞吸怪吸弹（含僵尸方子弹），坍缩伤害 =（500 + 吸收弹伤 ×0.7）× 召唤植物力量加成；灰烬值斩杀对黑将军与黑曜石领袖无效。',
         '· 壳层是独立血层，先打壳再打本体；真伤直接打本体，无视壳和光环护甲。'
       ]},
       { name: '隐藏面板', desc: [
@@ -469,20 +526,20 @@ function closeCodex(){
 /* ===== 更新公告：只保留当前版本，下次更新直接替换 CHANGELOG ===== */
 const CHANGELOG = {
   version: '1.0',
-  date: '2026-12-12',
+  date: '2026-12-13',
   items: [
-    ['领袖出场规则重做', '10 的倍数波固定出领袖：第 10 波出 1 只，第 20/30/40/50 波上限提升到 2 只；50 波之后每波有 2% 概率随机出 1~2 只领袖；前 50 波的常规波不再出领袖。黑将军照旧只在 10 倍数波出场。'],
-    ['敌方强化词条去重', '亡魂将旗、黑曜石巨人词条选过一次后不再出现，不可重复选择；两个都选完后不再弹出词条选择。'],
-    ['数字单位格式化', '数值超过一万显示为「万」、超过一亿显示为「亿」，再往上依次用兆、京、垓逐级显示。'],
-    ['护甲与减伤实时显示', '右侧面板在减伤旁边实时显示群体护甲：困难模式每回合 +50、简单模式每回合 +5，黑将军光环护甲、黑曜石巨人词条 +1000 一并计入。红眼巨人 10% 减伤只作用于自身，不并入群体、不在面板显示。'],
-    ['魅惑系吃力量加成', '普通/特种/武装魅惑僵尸造成的伤害，受我方魅惑机枪、超级魅惑机枪获得的力量影响；特种单只伤害 ×100、武装单只 ×500。'],
-    ['商店调整', '商店改为第 9 轮结束后首次开放，之后每 10 轮（20、30、40…）开放；可花 1000 积分刷新一批在售通用商品。'],
-    ['精确打击（25000 积分）', '购买后自动生效：所有超级机枪的大招弹幕取消 ±10° 散射，每发精准瞄准最近的僵尸；普通子弹仍然各打各的，子弹数量不变。'],
-    ['两层魅惑融合', '50 只普通魅惑僵尸融合为特种魅惑巨人（血量=50 只总和×100，咬击=单只×100）；10 只特种魅惑僵尸进一步融合为特种武装魅惑僵尸（血量=10 只总和×500，咬击=单只×500）。'],
-    ['新敌方僵尸：黑机枪橄榄副将', '黑机枪橄榄的副将，特性与原铁豆僵尸相同；每损失 1/10 血量，攻速与铁豆伤害升一档，最高为原来的 10 倍。'],
-    ['回合结算积分上调', '普通模式每回合基础积分 1000，困难模式 2500。'],
-    ['去掉魅惑血条', '所有魅惑僵尸（普通/特种/武装）不再绘制血条。'],
-    ['新增更新公告页', '设置里打开，只显示当前版本的更新内容。']
+    ['A. 老植物单发伤害上调', '超级机枪射手单发 80→800、魅惑机枪单发 80→800、寒冰机枪单发 80→320、毒机枪单发 120→720；开火间隔与弹数一律不变。'],
+    ['B. 铁豆领袖伤害封顶', '铁豆每 0.5 秒射 80 铁豆、每掉 10% 血伤害 ×5 攻速 ×2 乘算的机制保留；单发伤害封顶为基础 80 的 50 倍（4000），删除「伤害无上限」说法，攻速仍封顶 ×20；移速 ×2.5、啃食 350/秒、七项免疫、固定召 2 只独立副将均不变。'],
+    ['C. 新增三只僵尸', '小鬼僵尸：240 血 / 啃 50 / 移速 1.5 倍 / 半径 10，由白眼、黄眼巨人半血投掷出场；金鸡游艇国王（领袖）：48000 血 + 游艇护甲 24000，冲撞 2000、移速 5 倍，在场全场僵尸 +20% 移速，撞防碾压植物被击退 50px 顶回再撞、撞非防碾压直接碾压，不免疫击退其余全免疫，被击败原地生成究极小鬼国王；究极小鬼国王（领袖）：32000 血 / 移速 2 倍，只向屏幕下方外逃不攻击不魅惑，逃出场外或被击退到场外在生成点重生满血金鸡游艇国王，天生 10% 闪避只受 1 血。'],
+    ['D. 新增僵尸词条', '闪避：10% 闪避只掉 1 血、闪避回 1000 血，选中后闪避率升到 15%；整装待发：僵尸方铁豆基础伤害 ×5，黑橄榄机枪将军出场额外召 5 只机枪黑橄榄副将（不计出怪上限），将军每次攻击 2% 概率放大招向外散射 150 颗额外子弹，单次锁定放完才能再触发，子弹数量与伤害只吃自身攻速倍率（封顶 10 倍）。'],
+    ['E. 出怪上限改为波次公式', '删除「同种僵尸最多 4 只」的重抽；50 波前最多 min(10, 3 + 回合数/2)，50 波后向 20 封顶 min(20, 回合数×0.4 + 10)，总数硬上限 20 只保留。'],
+    ['F. 固定领袖与领袖池', '第 10 回合起逢 10 倍数回合固定出领袖：基础 1 只、每多 10 回合上限 +1、封顶 3 只，从领袖池（黑曜石领袖 / 铁豆领袖 / 金鸡游艇国王）随机；50 波后 2% 概率随机 1~2 只的逻辑原样保留。'],
+    ['G. 方向规则', '所有投掷单位一律朝植物方投出；曜辰坚果金蛋开洞把黑洞放在其正前方、朝僵尸一侧。'],
+    ['H. 曜辰坚果金蛋修订', '旧濒死回溯（回半血 +1 倍盾）替换为护盾减少一半时触发：回滚到最近 4 秒前的血量 + 护盾快照，触发后进 10 秒冷却（持续记录 4 秒滚动历史）；护盾叠加显示在血条上；开洞瞬间获得 16000 护盾；黑洞可吸收僵尸方子弹；黑洞伤害/效果吃召唤植物力量加成 powerMult；明确不做黑洞爆炸回血与超额衰减。'],
+    ['I. 玄钢地刺受击规则', '玄钢地刺只被砸击型（巨人这类）打到，普通啃咬与子弹打不到；限伤改为 50。'],
+    ['J. 新增前排植物', '堡垒坚果：64000 血、无限伤、纯肉盾无机制；黑曜石堡垒坚果：96000 血、限伤 800，每 15 秒回最大血量 10% + 2500，受击记录敌方原始伤害（过限伤/减伤前），下次受击先反弹记录值再记新值，无词条时记录值÷场上僵尸总数平分全屏，吃红温全局加伤，非真实伤害、过敌方减伤。'],
+    ['K. 新增植物词条', '冰萃火炼（25000）：黑曜石坚果、玄钢坚果、玄钢地刺、黑曜石堡垒坚果受到的伤害全部 ÷2；连锁玄营（25000）：黑曜石堡垒坚果反伤不再平均分摊，每个僵尸都吃完整记录值，先叠红温等全局加伤、最后 ×2，非真实伤害、过敌方减伤。'],
+    ['L. 图鉴与公告补全', 'CODEX 图鉴补全新僵尸、两位新领袖、闪避/整装待发词条、两株前排植物、冰萃火炼/连锁玄营词条与全部规则说明；本公告即为本版 A–L 改动总览。']
   ]
 };
 
@@ -518,11 +575,11 @@ function fmt(n){
 const PLANT_TEMPLATES = {
   destroyer:      { name:'毁灭机枪', color:'#5a2a8a', glow:'#c080ff', hp:300,  groupTime:2000, count:4, damage:400, hasBigShot:true, r:PLANT_R },
   cherry:         { name:'樱桃机枪', color:'#a02020', glow:'#ff6060', hp:300,  groupTime:2000, count:4, damage:600, aoe:true, r:PLANT_R },
-  super:          { name:'超级机枪射手', color:'#2a6a2a', glow:'#80ff80', hp:300, groupTime:2000, count:6, damage:80, hasUlt:true, r:PLANT_R },
+  super:          { name:'超级机枪射手', color:'#2a6a2a', glow:'#80ff80', hp:300, groupTime:2000, count:6, damage:800, hasUlt:true, r:PLANT_R },
   obsidian:       { name:'黑曜石坚果', color:'#333333', glow:'#888888', hp:24000, groupTime:0, count:0, damage:0, isDefense:true, limitDmg:1000, regen:1500, r:DEF_R },
-  charm:          { name:'魅惑机枪', color:'#d050a0', glow:'#ff90d0', hp:300, groupTime:1500, count:4, damage:80, hasCharm:true, r:PLANT_R },
+  charm:          { name:'魅惑机枪', color:'#d050a0', glow:'#ff90d0', hp:300, groupTime:1500, count:4, damage:800, hasCharm:true, r:PLANT_R },
   fire:           { name:'火焰机枪', color:'#d06020', glow:'#ffa060', hp:300, groupTime:1500, count:4, damage:120, hasFire:true, r:PLANT_R },
-  ice:            { name:'寒冰机枪', color:'#2060d0', glow:'#60a0ff', hp:300, groupTime:1500, count:4, damage:80, hasIce:true, r:PLANT_R },
+  ice:            { name:'寒冰机枪', color:'#2060d0', glow:'#60a0ff', hp:300, groupTime:1500, count:4, damage:320, hasIce:true, r:PLANT_R },
 ice_super:      { name:'寒冰超级机枪射手', color:'#2060d0', glow:'#60a0ff', hp:300, groupTime:2000, count:6, damage:160, hasUlt:true, hasIce:true, r:PLANT_R },
   cherry_super:   { name:'樱桃超级机枪射手', color:'#a02020', glow:'#ff6060', hp:300, groupTime:2000, count:6, damage:600, aoe:true, hasUlt:true, r:PLANT_R },
   destroyer_super:{ name:'毁灭超级机枪射手', color:'#5a2a8a', glow:'#c080ff', hp:300, groupTime:2000, count:6, damage:400, hasUlt:true, hasBigShot:true, r:PLANT_R },
@@ -532,14 +589,19 @@ ice_super:      { name:'寒冰超级机枪射手', color:'#2060d0', glow:'#60a0f
   moon_god:       { name:'月亮神', color:'#60a0ff', glow:'#a0c0ff', hp:300, groupTime:2000, count:5, damage:150, moonGod:true, r:PLANT_R },
   corn:           { name:'坍缩玉米投手', color:'#e0c020', glow:'#ffff60', hp:300, groupTime:2500, count:1, damage:200, corn:true, r:PLANT_R },
 yaochen:        { name:'曜辰坚果', color:'#404060', glow:'#8080ff', hp:20000, groupTime:0, count:0, damage:0, isDefense:true, limitDmg:1000, noCrush:true, yaochen:true, r:DEF_R },
-  spike:          { name:'玄钢地刺', color:'#606060', glow:'#a0a0a0', hp:8000, groupTime:500, count:2, damage:600, noBlock:true, noCrush:true, spike:true, r:PLANT_R },
+  spike:          { name:'玄钢地刺', color:'#606060', glow:'#a0a0a0', hp:8000, groupTime:500, count:2, damage:600, noBlock:true, noCrush:true, spike:true, limitDmg:50, r:PLANT_R },
   steel_nut:      { name:'玄钢坚果', color:'#505050', glow:'#a0a0a0', hp:16000, groupTime:0, count:0, damage:0, isDefense:true, limitDmg:1000, regen:1500, thorn:true, r:DEF_R },
-  poison:         { name:'毒机枪', color:'#408040', glow:'#80ff80', hp:300, groupTime:1500, count:4, damage:120, poison:true, r:PLANT_R },
+  poison:         { name:'毒机枪', color:'#408040', glow:'#80ff80', hp:300, groupTime:1500, count:4, damage:720, poison:true, r:PLANT_R },
   poison_super:   { name:'蒜毒超级机枪', color:'#40a040', glow:'#a0ffa0', hp:300, groupTime:2000, count:6, damage:180, hasUlt:true, poison:true, r:PLANT_R },
   charm_super:    { name:'魅惑超级机枪', color:'#d050a0', glow:'#ff90d0', hp:300, groupTime:2000, count:6, damage:400, hasUlt:true, hasCharm:true, r:PLANT_R },
   fire_super:     { name:'火焰超级机枪', color:'#d06020', glow:'#ffa060', hp:300, groupTime:2000, count:6, damage:500, hasUlt:true, hasFire:true, r:PLANT_R },
   heartgrass:     { name:'蚀心瘴草', color:'#3a1a4a', glow:'#c060ff', hp:300, groupTime:2000, count:3, damage:300, heartgrass:true, r:PLANT_R },
-  vortex:         { name:'卷涡弩炮', color:'#2a5a6a', glow:'#60d0ff', hp:300, groupTime:3000, count:1, damage:500, vortex:true, r:PLANT_R }
+  vortex:         { name:'卷涡弩炮', color:'#2a5a6a', glow:'#60d0ff', hp:300, groupTime:3000, count:1, damage:500, vortex:true, r:PLANT_R },
+  iron_gunner:   { name:'铁豆机枪射手', color:'#8a909a', glow:'#d8dde4', hp:300, groupTime:2000, count:4, damage:800, hasIron:true, knockback:true, r:PLANT_R },
+  iron_gunner_super: { name:'铁豆超级机枪射手', color:'#7a828c', glow:'#e8edf4', hp:300, groupTime:2000, count:6, damage:800, hasUlt:true, hasIron:true, knockback:true, r:PLANT_R },
+  super_charm_shroom: { name:'超级魅惑菇', color:'#c04090', glow:'#ff90d0', hp:300, groupTime:0, count:0, damage:0, charmShroom:true, r:PLANT_R },
+  fortress_nut:   { name:'堡垒坚果', color:'#7a6a4a', glow:'#c0a878', hp:64000, groupTime:0, count:0, damage:0, isDefense:true, noCrush:true, r:DEF_R },
+  obsidian_fortress: { name:'黑曜石堡垒坚果', color:'#2a2a2e', glow:'#9a9aa2', hp:96000, groupTime:0, count:0, damage:0, isDefense:true, noCrush:true, limitDmg:800, regen:2500, obsidianFort:true, r:DEF_R }
 };
 
 /* ==================== 僵尸模板 ==================== */
@@ -559,7 +621,12 @@ giant_red:      { name:'红眼巨人', color:'#a02020', glow:'#ff6060', hp:60000
   obsidian_leader:{ name:'究极黑曜石巨人', color:'#1a1a22', glow:'#6060ff', hp:48000, biteDmg:1800, speedMult:0.5, r:ZOMBIE_R*1.5, giant:'obsidian', obsidianLeader:true, dmgReduction:0.9, layers:[['黑曜石护甲','#3a3a5c',32000]] },
   olive_gunner:   { name:'黑机枪橄榄僵尸', color:'#2a2a2a', glow:'#777', hp:6000, biteDmg:100, speedMult:1.5625, gunner:true, layers:[] },
   olive_gunner_lt:{ name:'黑机枪橄榄副将', color:'#3a2a1a', glow:'#ffb060', hp:6000, biteDmg:100, speedMult:1.5625, gunner:true, lieutenant:true, layers:[] },
-  charmed:        { name:'魅惑僵尸', color:'#d050a0', glow:'#ff90d0', hp:240, biteDmg:50, isCharmed:true, r:5, layers:[] }
+  olive_elite:   { name:'黑橄榄副将', color:'#1a2a4a', glow:'#6a9aff', hp:24000, biteDmg:300, speedMult:1.5, oliveElite:true, immuneKnockback:true, immuneButter:true, immuneStun:true, immuneCold:true, layers:[['黑橄榄壳','#3a5cff',15000],['黑橄榄桶','#c8c8c8',8000]] },
+  iron_leader:   { name:'铁豆领袖', color:'#3a3f4a', glow:'#b8bcc4', hp:48000, biteDmg:350, speedMult:2.5, r:ZOMBIE_R*1.5, leader:true, ironLeader:true, immuneKnockback:true, immuneButter:true, immuneStun:true, immuneCold:true, immuneCharm:true, immuneDevour:true, layers:[] },
+  charmed:        { name:'魅惑僵尸', color:'#d050a0', glow:'#ff90d0', hp:240, biteDmg:50, isCharmed:true, r:5, layers:[] },
+  imp:            { name:'小鬼僵尸', color:'#c88a5a', glow:'#ffb080', hp:240, biteDmg:50, speedMult:1.5, r:10, layers:[] },
+  imp_king:       { name:'金鸡游艇国王', color:'#e8b400', glow:'#fff060', hp:48000, biteDmg:2000, speedMult:5, r:35, leader:true, impKing:true, chargeDmg:2000, immuneButter:true, immuneStun:true, immuneCold:true, immuneCharm:true, immuneDevour:true, layers:[['游艇护甲','#ffd040',24000]] },
+  imp_king_escape:{ name:'究极小鬼国王', color:'#b06020', glow:'#ff9040', hp:32000, biteDmg:0, speedMult:2, r:25, leader:true, impKingEscape:true, immuneButter:true, immuneStun:true, immuneCold:true, immuneCharm:true, immuneDevour:true, layers:[] }
 };
 
 /* ==================== 全局状态 ==================== */
@@ -581,7 +648,7 @@ let score = 2000, sun = 2000;
 let isHardMode = false;
 let godAvailable = false, hasGod = false, hasForce = false, hasZero = false;
 let hasSunCreate = false, hasGold = false;
-let shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0, charmMastery:0 };
+let shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0, charmMastery:0, heavyHit:0 };
 let boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosive:false, scythe:false, precision:false };
 
 /* 积分暴涨（前 5 轮随机出现，2000 积分购买）：0 = 没买；5 = 每轮多得 500% */
@@ -594,11 +661,12 @@ let spBuffs = {
   bruteForce: false, brotherGlory: false,
   cornGreed: false, cornRuin: false,
   yaoGreed: false, yaoRuin: false,
-  heartFenyin: false, heartYinluo: false
+  heartFenyin: false, heartYinluo: false,
+  iceQuench: false, obsidianLink: false
 };
 
 /* 僵尸词条（9 的倍数回合选择，整局有效） */
-let zombieBuffs = { ghostBanner:false, obsidianArmor:false };
+let zombieBuffs = { ghostBanner:false, obsidianArmor:false, dodge:false, rally:false };
 let zombieBuffPickedThisRound = false;
 
 /* 太阳 / 月亮：全场共享，各最多 1 个 */
@@ -720,7 +788,7 @@ function resetRunState(roles, hard){
   hasZero = false;
   hasSunCreate = false;
   hasGold = false;
-  shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0, charmMastery:0 };
+  shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0, charmMastery:0, heavyHit:0 };
   boughtOnce = { crit:false, thorn:false, charge:false, economy:false, explosive:false, scythe:false, precision:false };
   shopRoll = null;
   spBuffs = {
@@ -729,9 +797,10 @@ function resetRunState(roles, hard){
     bruteForce: false, brotherGlory: false,
     cornGreed: false, cornRuin: false,
     yaoGreed: false, yaoRuin: false,
-    heartFenyin: false, heartYinluo: false
+    heartFenyin: false, heartYinluo: false,
+    iceQuench: false, obsidianLink: false
   };
-  zombieBuffs = { ghostBanner:false, obsidianArmor:false };
+  zombieBuffs = { ghostBanner:false, obsidianArmor:false, dodge:false, rally:false };
   zombieBuffPickedThisRound = false;
   spirals = [];
   sunOrbLife = 0;
@@ -1094,6 +1163,11 @@ const t = PLANT_TEMPLATES[key];
     hasFire: !!t.hasFire,
     hasIce: !!t.hasIce,
     hasBlaze: !!t.hasBlaze,
+    hasIron: !!t.hasIron,
+    knockback: !!t.knockback,
+    charmShroom: !!t.charmShroom,
+    summonTimer: 8000,
+    healBlockTimer: 0,
     isDefense: !!t.isDefense,
     noBlock: !!t.noBlock,
     noCrush: !!t.noCrush,
@@ -1143,6 +1217,10 @@ speedMult: sM,
 
     /* 玄钢坚果 */
     thornTick: 0,
+
+    /* 黑曜石堡垒坚果：记录敌方打出的原始伤害（过限伤/减伤之前），下次先反弹再记新值 */
+    obsidianFort: !!t.obsidianFort,
+    recorded: 0,
 
     /* 战术充能：开局 1.5 秒金身 */
     godShield: boughtOnce.charge ? 1500 : 0
@@ -1216,7 +1294,22 @@ layers.push({ name: l[0], color: l[1], hp: Math.round(l[2] * grow), max: Math.ro
     obsidianLeader: !!t.obsidianLeader,
     gunner: !!t.gunner,
     lieutenant: !!t.lieutenant,
-    gunTimer: 100,
+    oliveElite: !!t.oliveElite,
+    ironLeader: !!t.ironLeader,
+    impKing: !!t.impKing,
+    impKingEscape: !!t.impKingEscape,
+    chargeDmg: t.chargeDmg || 0,
+    scatterLeft: 0,
+    scatterTimer: 0,
+    immuneKnockback: !!t.immuneKnockback,
+    immuneButter: !!t.immuneButter,
+    immuneStun: !!t.immuneStun,
+    immuneCold: !!t.immuneCold,
+    immuneCharm: !!t.immuneCharm,
+    immuneDevour: !!t.immuneDevour,
+    noMerge: !!t.noMerge,
+    eliteRegenTimer: 3000,
+    gunTimer: t.ironLeader ? 500 : 100,
     leaderTimer: 3000,
     spawnX: x
   };
@@ -1257,39 +1350,42 @@ function initRound(){
     if (p.isMoonGod) moonOrbLife = 15000;
   });
 
-  function layerSlot(list, xCol, yTop, yBot){
+  function layerSlot(list, xCol, yTop, yBot, yOff){
     const n = list.length;
+    yOff = yOff || 0;
+    /* 彼此收窄聚拢，但贴图不得重合：纵向间距至少 2*r+8；超出区间则整体居中外扩 */
+    const minGap = 2 * PLANT_R + 8;
+    const band = yBot - yTop;
+    const gap = n <= 1 ? 0 : Math.max(band / (n - 1), minGap);
+    const totalH = gap * (n - 1);
+    const startY = (yTop + yBot) / 2 - totalH / 2;
     list.forEach(function(p, i){
       p.x = xCol;
-      p.y = n === 1 ? (yTop + yBot) / 2 : yTop + (yBot - yTop) * i / (n - 1);
+      p.y = startY + gap * i + yOff;
       p.baseY = p.y;
     });
   }
-  /* 攻击植物：上方后排（16%~34% 屏高），水平居中 */
-  layerSlot(atks, a.x + a.w * 0.5, a.y + a.h * 0.16, a.y + a.h * 0.34);
-  /* 防御植物：中间前排（48%~62% 屏高），靠近下方僵尸，水平居中与后排对齐 */
-  layerSlot(defs, a.x + a.w * 0.5, a.y + a.h * 0.48, a.y + a.h * 0.62);
+  /* 攻击植物：上方后排（18%~30% 屏高），彼此收窄聚拢、贴图不重合，水平居中 */
+  layerSlot(atks, a.x + a.w * 0.5, a.y + a.h * 0.18, a.y + a.h * 0.30);
+  /* 防御植物：整体上挪 25 像素（中间偏上），水平居中与后排对齐 */
+  layerSlot(defs, a.x + a.w * 0.5, a.y + a.h * 0.48, a.y + a.h * 0.62, -25);
 
-  /* 刷怪：数量随回合 3~10；同一种僵尸最多 4 只；场上总数硬上限 20；领袖同场最多 2 个 */
-  const zCount = Math.min(10, Math.max(3, 3 + Math.floor(round / 2)));
+  /* 刷怪：删掉「同种僵尸最多 4 只」的重抽限制；数量随波次增长：
+     round ≤ 50：min(10, 随回合)，即 min(10, max(3, 3+floor(round/2)))；
+     round > 50：向 20 封顶，即 min(20, floor(round*0.4)+10)；场上总数硬上限 20。 */
+  const zCount = round <= 50
+    ? Math.min(10, Math.max(3, 3 + Math.floor(round / 2)))
+    : Math.min(20, Math.floor(round * 0.4) + 10);
   let pool = Object.keys(ZOMBIE_TEMPLATES).filter(function(k){
-    return k !== 'charmed' && k !== 'black_general' && k !== 'obsidian_leader' && k !== 'olive_gunner_lt';
+    return k !== 'charmed' && k !== 'black_general' && k !== 'obsidian_leader' && k !== 'olive_gunner_lt' && k !== 'olive_elite' && k !== 'iron_leader' && k !== 'imp_king' && k !== 'imp_king_escape';
   });
   if (round < 3){
     pool = pool.filter(function(k){ return k.indexOf('giant') !== 0; });
   }
 
-  const cnt = {};
   const chosen = [];
   for (let i = 0; i < zCount; i++){
-    let k = pool[Math.floor(Math.random() * pool.length)];
-    let guard = 0;
-    while ((cnt[k] || 0) >= 4 && guard < 80){
-      k = pool[Math.floor(Math.random() * pool.length)];
-      guard++;
-    }
-    cnt[k] = (cnt[k] || 0) + 1;
-    chosen.push(k);
+    chosen.push(pool[Math.floor(Math.random() * pool.length)]);
   }
 
   /* 僵尸排在屏幕最下方，横向铺开，尽量不重叠；数量过多时槽位压紧才会重叠 */
@@ -1305,25 +1401,48 @@ function initRound(){
     }
   });
 
-  /* 黑将军：10 的倍数回合额外登场，不占名额 */
+  /* 黑将军：10 的倍数回合额外登场，不占名额；整装待发（rally）词条下额外召 5 只机枪黑橄榄副将，不计出怪上限 */
   if (round % 10 === 0){
-    zombies.push(makeZombieObj('black_general', a.x + a.w - 85, a.y + a.h - 40 - ZOMBIE_R * 2));
+    const gen = makeZombieObj('black_general', a.x + a.w - 85, a.y + a.h - 40 - ZOMBIE_R * 2);
+    zombies.push(gen);
+    if (zombieBuffs.rally){
+      for (let k = 0; k < 5; k++){
+        const lt = makeZombieObj('olive_gunner_lt', gen.x - 70 - k * 60, gen.y + (Math.random()-0.5)*40);
+        zombies.push(lt);
+      }
+    }
   }
 
-  /* 究极黑曜石巨人（领袖）：
-     · 10 的倍数回合固定登场：10 回合 1 个，20/30/40/50 回合上限 2 个；
-     · 50 回合后常规波不出领袖，仅每波 2% 概率随机出现 1~2 个；
-     · 前 50 回合的常规波（非 10 倍数）不出领袖。 */
-  let leaderN = 0;
-  if (round % 10 === 0 && round <= 50){
-    leaderN = Math.min(2, Math.floor(round / 10));
-  } else if (round > 50 && Math.random() < 0.02){
-    leaderN = 1 + Math.floor(Math.random() * 2);
-  }
-  for (let i = 0; i < leaderN; i++){
-    const slot = Math.min(72, (a.w - 120) / Math.max(1, leaderN));
+  /* 领袖固定出场：第 10 回合起逢 10 倍数回合固定出，基础 1 只，每多 10 回合上限 +1，封顶 3 只，
+     从领袖池（黑曜石巨人 / 铁豆领袖 / 金鸡游艇国王）随机抽；50 回合后概率随机那套原样保留、与固定套并行。
+     黑将军照旧只在 10 倍数回合额外出场、不占名额。 */
+  const LEADER_POOL = ['obsidian_leader', 'iron_leader', 'imp_king'];
+  const spawnLeader = function(lk){
+    const slot = Math.min(72, (a.w - 120) / Math.max(1, 3));
     const py = a.y + a.h - 40 - ZOMBIE_R * 1.5;
-    zombies.push(makeZombieObj('obsidian_leader', a.x + a.w - 110 - i * slot, py));
+    const nz = makeZombieObj(lk, a.x + a.w - 110 - zombies.length * slot, py);
+    /* 铁豆领袖被动：在场固定召唤 2 只「黑橄榄机枪射手僵尸」（独立、不同生共死） */
+    if (lk === 'iron_leader'){
+      for (let k = 0; k < 2; k++){
+        const lt = makeZombieObj('olive_gunner_lt', nz.x - slot * (k + 1), nz.y);
+        lt.name = '黑橄榄机枪射手僵尸';
+        zombies.push(lt);
+      }
+    }
+    zombies.push(nz);
+  };
+  if (round % 10 === 0){
+    const leaderN = Math.min(3, Math.floor(round / 10));
+    for (let i = 0; i < leaderN; i++){
+      spawnLeader(LEADER_POOL[Math.floor(Math.random() * LEADER_POOL.length)]);
+    }
+  }
+  /* 50 回合后：每波 2% 概率随机出 1~2 只领袖（原样保留，与固定套并行） */
+  if (round > 50 && Math.random() < 0.02){
+    const extra = 1 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < extra; i++){
+      spawnLeader(LEADER_POOL[Math.floor(Math.random() * LEADER_POOL.length)]);
+    }
   }
 
   zombieBuffPickedThisRound = false;
@@ -1333,7 +1452,7 @@ function initRound(){
 }
 
 function applyAuras(){
-  const generalAlive = zombies.some(function(z){ return z.leader && !z.dead; });
+  const generalAlive = zombies.some(function(z){ return z.key === 'black_general' && !z.dead; });
   const obsAlive = zombies.some(function(z){ return z.obsidianLeader && !z.dead; });
   const generalArmor = 400 * (zombieBuffs.ghostBanner ? 2 : 1);
   /* 难度护甲：困难每回合 +50、简单每回合 +5，随回合数实时叠加 */
@@ -1394,6 +1513,19 @@ function zombieHasArmor(z){
 function damageZombie(z, rawDmg, x, y, src, opt){
   opt = opt || {};
   if (!z || z.dead || z.isCharmed) return 0;
+
+  /* 闪避：词条 dodge 基础 10%、选中后 15%；究极小鬼国王天生 10% 闪避只受 1 血 */
+  const dodgeRate = z.impKingEscape ? 0.1 : (zombieBuffs.dodge ? 0.15 : 0);
+  if (dodgeRate > 0 && Math.random() < dodgeRate){
+    z.hp = Math.max(1, z.hp);
+    if (zombieBuffs.dodge && !z.impKingEscape){
+      z.hp = Math.min(z.maxHp, z.hp + 1000);
+      effects.push({ type:'text', x:z.x, y:z.y-40, text:'闪避！回 1000', life:900, maxLife:900, color:'#80d0ff' });
+    } else {
+      effects.push({ type:'text', x:z.x, y:z.y-40, text:'闪避！', life:900, maxLife:900, color:'#80d0ff' });
+    }
+    return 1;
+  }
 
   let dmg = rawDmg;
   if (opt.crit) dmg *= 2;
@@ -1485,6 +1617,13 @@ function killZombie(z){
   if (z.dead) return;
   z.dead = true;
 
+  /* 金鸡游艇国王被击败：原地生成一只究极小鬼国王（逃跑） */
+  if (z.impKing){
+    const esc = makeZombieObj('imp_king_escape', z.x, z.y);
+    zombies.push(esc);
+    effects.push({ type:'text', x:z.x, y:z.y-50, text:'究极小鬼国王出逃！', life:1500, maxLife:1500, color:'#ff9040' });
+  }
+
   /* 红温连环尸爆：先挂红温，再 2000 伤害 */
   if (z.blazeTimer > 0){
     effects.push({ type:'circle', x:z.x, y:z.y, r:0, maxR:50, life:350, maxLife:350, color:'#ff6020' });
@@ -1522,6 +1661,7 @@ function fireBullet(p, angle, dmg, aoe, big, type){
     sourceName: p.name,
     pm: p.powerMult || 1,
     baseAtk: p.baseAtk || 0,
+    knockback: !!p.knockback,
     isHeartgrass: !!p.isHeartgrass,
     crit: Math.random() < (p.critChance || 0),
     pierce: p.pierceAmt || 0,
@@ -1571,16 +1711,52 @@ function updatePlants(dt){
 
     /* 战术充能：开局金身倒计时 */
     if (p.godShield > 0) p.godShield -= dt;
+    /* 黑橄榄副将啃咬挂的 3 秒禁疗倒计时 */
+    if (p.healBlockTimer > 0) p.healBlockTimer -= dt;
+
+    /* ---------- 超级魅惑菇：每 8 秒召唤一波（随机 3~9 只，加权池，无上限） ---------- */
+    if (p.charmShroom){
+      p.summonTimer -= dt;
+      if (p.summonTimer <= 0){
+        p.summonTimer = 8000;
+        const count = 3 + Math.floor(Math.random() * 7);
+        const pool = [['black_olive', 0.25], ['black_iron_nut', 0.20], ['clown', 0.20], ['olive_gunner', 0.20], ['giant_red', 0.15]];
+        for (let s = 0; s < count; s++){
+          let r = Math.random(), acc = 0, pick = 'black_olive';
+          for (let q = 0; q < pool.length; q++){ acc += pool[q][1]; if (r < acc){ pick = pool[q][0]; break; } }
+          const m = makeZombieObj(pick, p.x + (Math.random() - 0.5) * 40, p.y + (Math.random() - 0.5) * 40);
+          m.isCharmed = true;
+          m.noMerge = true;
+          m.r = 10;
+          /* 血量 = 同模型敌方僵尸 1/10（makeZombieObj 已按回合成长），无层壳 */
+          const total = m.hp + m.layers.reduce(function(sum, L){ return sum + L.hp; }, 0);
+          m.layers = [];
+          m.maxHp = Math.max(1, Math.round(total / 10));
+          m.hp = m.maxHp;
+          /* 吃超级魅惑菇的力量加成 */
+          m.biteDmg = Math.round(m.biteDmg * (p.powerMult || 1));
+          /* 朝僵尸方（右）移动作战 */
+          m.vx = Math.abs(ZOMBIE_SPEED * m.speedMult);
+          zombies.push(m);
+        }
+        effects.push({ type:'text', x:p.x, y:p.y - 30, text:'召唤！', life:1000, maxLife:1000, color:'#ff90d0' });
+      }
+    }
 
     /* ---------- 回血 ---------- */
     if (p.regenBase > 0){
       p.regenTimer -= dt;
       if (p.regenTimer <= 0){
         p.regenTimer = 15000;
-        let heal = p.regenBase;
-        if (p.key === 'obsidian') heal = 1500 + p.maxHp * 0.1;
-p.hp = Math.min(p.maxHp, p.hp + heal);
-        effects.push({ type:'text', x:p.x, y:p.y-30, text:'+' + Math.floor(heal), life:1000, maxLife:1000, color:'#5cb85c' });
+        const generalHere = zombies.some(function(z){ return z.key === 'black_general' && !z.dead; });
+        if (!generalHere && p.healBlockTimer <= 0){
+          let heal = p.regenBase;
+          if (p.key === 'obsidian') heal = 1500 + p.maxHp * 0.1;
+          /* 黑曜石堡垒坚果：每 15 秒回最大血量 10% + 2500 */
+          if (p.obsidianFort) heal = p.maxHp * 0.1 + 2500;
+          p.hp = Math.min(p.maxHp, p.hp + heal);
+          effects.push({ type:'text', x:p.x, y:p.y-30, text:'+' + Math.floor(heal), life:1000, maxLife:1000, color:'#5cb85c' });
+        }
       }
     }
 
@@ -1588,13 +1764,22 @@ p.hp = Math.min(p.maxHp, p.hp + heal);
     if (p.isYaochen){
       if (p.reviveCd > 0) p.reviveCd -= dt;
 
-      /* 开洞状态机：冷却 5 秒 → 生成黑洞 → 黑洞坍缩 → 再冷却 5 秒 */
+      /* 持续记录最近 4 秒血/盾滚动历史（环形数组快照，供护盾减半回滚） */
+      p.snapClock = (p.snapClock || 0) + dt;
+      if (!p.snapLog) p.snapLog = [];
+      p.snapLog.push({ t: p.snapClock, hp: p.hp, shield: p.shield });
+      while (p.snapLog.length && p.snapClock - p.snapLog[0].t > 4000) p.snapLog.shift();
+
+      /* 开洞状态机：冷却 5 秒 → 生成黑洞 → 黑洞坍缩 → 再冷却 5 秒；
+         黑洞尽量生成在正前方、朝僵尸一侧（右侧）；开洞瞬间获得 16000 护盾 */
       if (p.holeState === 'cooling'){
         p.holeTimer -= dt;
         if (p.holeTimer <= 0){
+          p.shield = Math.max(p.shield, 16000);
+          p.shieldCap = Math.max(p.shieldCap || 0, 16000);
           const bh = {
-            x: p.x,
-            y: p.y + 95,
+            x: p.x + 55,
+            y: p.y,
             r: 22,
             baseR: 22,
             maxR: 160,
@@ -1616,16 +1801,18 @@ p.hp = Math.min(p.maxHp, p.hp + heal);
         }
       }
 
-      /* 濒死回溯：回半血 + 1 倍盾，CD 10 秒，冷却期 33% 减伤 */
-if (p.hp <= 0 && p.reviveCd <= 0){
-        p.hp = p.maxHp * 0.5;
-        p.shield = p.maxHp;
+      /* 护盾减少一半时触发：回滚到最近 4 秒前的血量+护盾快照，触发后进冷却（沿用 CD10000） */
+      if (p.reviveCd <= 0 && p.prevShield > 0 && p.shield <= p.prevShield * 0.5){
+        const snap = p.snapLog[0] || { hp: p.maxHp, shield: 0 };
+        p.hp = snap.hp;
+        p.shield = snap.shield;
         p.shieldCap = p.maxHp;
         p.reviveCd = 10000;
         effects.push({ type:'text', x:p.x, y:p.y-40, text:'回溯！', life:1200, maxLife:1200, color:'#8080ff' });
       }
+      p.prevShield = p.shield;
 
-      /* 坍缩：消耗 1/3 盾造成 3 倍伤害（每 2 秒一次） */
+      /* 坍缩：消耗 1/3 盾造成 3 倍伤害（每 2 秒一次），伤害吃召唤植物的力量加成 powerMult */
       if (p.shield > p.maxHp * 0.34){
         p.cornTimer = (p.cornTimer || 0) + dt;
         if (p.cornTimer >= 2000){
@@ -1633,6 +1820,7 @@ if (p.hp <= 0 && p.reviveCd <= 0){
           const use = p.shield / 3;
           p.shield -= use;
           const radius = 120;
+          const pm = p.powerMult || 1;
           effects.push({ type:'circle', x:p.x, y:p.y, r:0, maxR:radius, life:400, maxLife:400, color:'#8080ff' });
           for (let i = 0; i < zombies.length; i++){
             const z = zombies[i];
@@ -1640,21 +1828,14 @@ if (p.hp <= 0 && p.reviveCd <= 0){
             const d = Math.hypot(z.x - p.x, z.y - p.y);
             if (d < radius){
               const mult = z.biting ? 10 : 1;
-              damageZombie(z, use * 3 * mult, z.x, z.y, p.name, { trueDmg: true });
+              damageZombie(z, use * 3 * mult * pm, z.x, z.y, p.name, { trueDmg: true });
 }
           }
         }
       } else {
         p.cornTimer = 0;
       }
-
-      /* 盾的回血上限浮动：血满时上限变 2 倍，超出部分每秒流失 10% */
-      if (p.brimMax < p.maxHp * 2 && p.hp >= p.maxHp) p.brimMax = p.maxHp * 2;
-      if (p.brimMax > p.maxHp){
-        p.brimMax -= p.maxHp * 0.1 / 1000 * dt;
-        if (p.brimMax < p.maxHp) p.brimMax = p.maxHp;
-      }
-      p.hp = Math.min(p.hp, p.brimMax);
+      /* 明确不做：黑洞爆炸回血、超额衰减（brimMax 浮动上限），已移除 */
     }
 
         /* ---------- 太阳神 / 月亮神：召唤 ---------- */
@@ -1752,6 +1933,7 @@ if (p.hasCharm) bt = 'charm';
             if (p.hasFire) bt = 'fire';
             if (p.hasIce) bt = 'ice';
             if (p.hasBlaze) bt = 'blaze';
+            if (p.hasIron) bt = 'iron';
             if (p.isPoison) bt = 'poison';
             if (p.isSunGod) bt = 'sun';
             if (p.isMoonGod) bt = 'moon';
@@ -1808,6 +1990,7 @@ let nearest = null;
         else if (p.key === 'blaze_super'){ bt = 'blaze'; dmg = 400; }
         else if (p.key === 'charm_super'){ bt = 'ult_charm'; dmg = 400; }
         else if (p.key === 'fire_super'){ bt = 'ult_fire'; dmg = 500; }
+        else if (p.key === 'iron_gunner_super'){ bt = 'iron'; dmg = 800; }
         else {
           const r = Math.random();
           if (r < 0.25){ bt = 'ult_normal'; dmg = 80; }
@@ -1838,6 +2021,7 @@ else if (r < 0.5){ bt = 'ult_charm'; dmg = 30; }
 }
 /* ==================== 冰冻（修复版） ==================== */
 function applyFreeze(z){
+  if (z.immuneCold) return;          /* 免疫寒冷（冰冻）者不被冻结 */
   z.freezeTimer = shopBuffs.iceBreak >= 1 ? 6000 : 4000;
   z.freezeVal = 0;
   z.freezeCount = (z.freezeCount || 0) + 1;
@@ -1856,6 +2040,7 @@ effects.push({ type:'circle', x:z.x, y:z.y, r:0, maxR:100, life:500, maxLife:500
 }
 
 function addFreezeValue(z, amount){
+  if (z.immuneCold) return;          /* 免疫寒冷（冰冻）者不叠值 */
   if (z.freezeTimer > 0) return;      /* 冻结中不叠值 */
   const res = z.leader ? 0.5 : 1;     /* 黑将军减速抗性 50% */
   z.freezeVal += amount * res;
@@ -1928,11 +2113,13 @@ function onBulletHit(b, z){
 
     if (z.blazeTimer > 0){ z.blazeTimer = 0; z.blazeNotified = false; }
     if (z.fireTimer > 0) z.fireTimer = 0;
-    addFreezeValue(z, 20);
-    z.slowTimer = 5000;
-    if (!z.slowNotified){
-      z.slowNotified = true;
-      effects.push({ type:'text', x:z.x, y:z.y-40, text:'进入减速', life:1000, maxLife:1000, color:'#60a0ff' });
+    if (!z.immuneCold){
+      addFreezeValue(z, 20);
+      z.slowTimer = 5000;
+      if (!z.slowNotified){
+        z.slowNotified = true;
+        effects.push({ type:'text', x:z.x, y:z.y-40, text:'进入减速', life:1000, maxLife:1000, color:'#60a0ff' });
+      }
     }
   }
 
@@ -1969,13 +2156,15 @@ function onBulletHit(b, z){
 
   /* ---- 魅惑：基础 5% 召唤；魅惑精通每级 +5%，封顶 50% ---- */
   if (b.type === 'charm' || b.type === 'ult_charm'){
-    const charmProb = Math.min(0.5, 0.05 + 0.05 * (shopBuffs.charmMastery || 0));
-    if (Math.random() < charmProb){
-      const cz = makeZombieObj('charmed', z.x + (Math.random() - 0.5) * 30, z.y + (Math.random() - 0.5) * 30);
-      cz.maxHp *= (1 + 0.05 * (round - 1));
-      cz.hp = cz.maxHp;
-      cz.biteDmg = 50 * (1 + 0.1 * (round - 1));
-      zombies.push(cz);
+    if (!z.immuneCharm){
+      const charmProb = Math.min(0.5, 0.05 + 0.05 * (shopBuffs.charmMastery || 0));
+      if (Math.random() < charmProb){
+        const cz = makeZombieObj('charmed', z.x + (Math.random() - 0.5) * 30, z.y + (Math.random() - 0.5) * 30);
+        cz.maxHp *= (1 + 0.05 * (round - 1));
+        cz.hp = cz.maxHp;
+        cz.biteDmg = 50 * (1 + 0.1 * (round - 1));
+        zombies.push(cz);
+      }
     }
   }
 
@@ -1987,7 +2176,7 @@ function onBulletHit(b, z){
 
   /* ---- 卷涡弩炮：命中原地生成螺旋，最多 5 个 ---- */
   if (b.type === 'vortex'){
-    if (spirals.length < 5) spirals.push({ x:b.x, y:b.y, r:40, life:2000, tick:0, dmg:50, src:b.sourceName, pm:b.pm || 1 });
+    if (spirals.length < 5) spirals.push({ x:b.x, y:b.y, r:40, life:2000, tick:0, dmg:100, src:b.sourceName, pm:b.pm || 1 });
   }
 
   /* ---- 蚀心瘴草：瘴珠 / 瘴魄 / 瘴印 ---- */
@@ -2015,7 +2204,7 @@ function onBulletHit(b, z){
   /* ---- 玉米：75% 黄油 / 25% 黑洞 ---- */
   if (b.type === 'corn'){
     if (Math.random() < 0.75){
-      if (!z.giant && !z.leader && !z.layers.length){
+      if (!z.giant && !z.leader && !z.layers.length && !z.immuneButter){
         z.hp = Math.max(1, Math.floor(z.hp * 0.7));
         effects.push({ type:'text', x:z.x, y:z.y-40, text:'黄油！', life:1000, maxLife:1000, color:'#ffff60' });
       }
@@ -2042,6 +2231,24 @@ function onBulletHit(b, z){
 
   /* ---- 黑将军禁疗：治疗转反伤（这里体现为回复无效，见 loop） ---- */
   damageZombie(z, dmg, b.x, b.y, b.sourceName, { crit: b.crit, pierceArmor: b.pierce });
+
+  /* ---- 铁豆击退：基础 5%，重击每层 +5%，封顶 50%；领袖默认全免疫，免疫者不被击退；
+     金鸡游艇国王不免疫击退（被击退走死亡结算，原地生成究极小鬼国王），
+     究极小鬼国王被击退到场外后按逃跑逻辑重生金鸡游艇国王 ---- */
+  const kbAllowed = (!z.leader || z.impKing || z.impKingEscape) && !z.immuneKnockback;
+  if (b.knockback && !z.dead && kbAllowed){
+    const kbProb = Math.min(0.5, 0.05 + 0.05 * (shopBuffs.heavyHit || 0));
+    if (Math.random() < kbProb){
+      if (z.impKingEscape){
+        z.knockedOut = true;
+      } else if (z.impKing){
+        killZombie(z);
+      } else {
+        z.dead = true;
+      }
+      effects.push({ type:'text', x:z.x, y:z.y - 40, text:'击退！', life:1000, maxLife:1000, color:'#d8dde4' });
+    }
+  }
 
   /* ---- AOE ---- */
   if (b.aoe || b.big || b.type === 'cherry'){
@@ -2223,10 +2430,9 @@ function updateBlackholes(dt){
       if (bh.lockTimer <= 0) bh.life = 0;
     }
 
-    /* 吸子弹 */
-    for (let bi = 0; bi < bullets.length; bi++){
-      const b = bullets[bi];
-      if (b.dead) continue;
+    /* 吸子弹：同时吸收我方子弹与僵尸方子弹（铁豆等） */
+    const absorbBullet = function(b){
+      if (b.dead) return;
       if (Math.hypot(b.x - bh.x, b.y - bh.y) < bh.r){
         bh.absorbed++;
         bh.absorbedDmg += b.damage * (bh.convertRate || 1);
@@ -2246,7 +2452,9 @@ function updateBlackholes(dt){
           }
         }
       }
-    }
+    };
+    for (let bi = 0; bi < bullets.length; bi++) absorbBullet(bullets[bi]);
+    for (let bi = 0; bi < enemyBullets.length; bi++) absorbBullet(enemyBullets[bi]);
 
 
     /* 坍缩 */
@@ -2256,8 +2464,9 @@ function updateBlackholes(dt){
 
       effects.push({ type:'circle', x:bh.x, y:bh.y, r:0, maxR:radius, life:600, maxLife:600, color:'#000' });
 
-      /* 坍缩伤害 = 500 + 吸弹总伤 ×70%，再吃每秒加成 */
-      const baseDmg = (500 + bh.absorbedDmg * 0.7) * (1 + (bh.ageBonus || 0));
+      /* 坍缩伤害 = 500 + 吸弹总伤 ×70%，再吃每秒加成，并吃召唤植物的力量加成 powerMult */
+      const pm = (bh.owner && bh.owner.powerMult) || 1;
+      const baseDmg = (500 + bh.absorbedDmg * 0.7) * (1 + (bh.ageBonus || 0)) * pm;
       /* 灰烬值 = 吸弹总伤 ×10% + 1800 */
       const ashValue = bh.absorbedDmg * 0.1 + 1800 * (1 + 0.6 * getBuff('poison', 'power'));
 
@@ -2300,20 +2509,10 @@ function updateBlackholes(dt){
         }
       }
 
-      /* 通知曜辰坚果：黑洞已坍缩，重新进入 5 秒冷却 */
+      /* 通知曜辰坚果：黑洞已坍缩，重新进入 5 秒冷却；明确不做爆炸回血（已移除 yaoGreed 回盾） */
             if (bh.fromYaochen && bh.owner){
         bh.owner.holeState = 'cooling';
         bh.owner.holeTimer = 5000;
-
-        /* 金蛋·无尽贪婪：按造成伤害 50% 回盾（上限 50000） */
-        if (spBuffs.yaoGreed){
-          const add = Math.min(50000, Math.round((bh.totalDealt || 0) * 0.5));
-          if (add > 0){
-            bh.owner.shield = Math.min(50000, (bh.owner.shield || 0) + add);
-            effects.push({ type:'text', x:bh.owner.x, y:bh.owner.y-40,
-              text:'回盾 +' + add, life:1200, maxLife:1200, color:'#8080ff' });
-          }
-        }
         bh.owner.holeRef = null;
       }
 
@@ -2389,6 +2588,27 @@ if (z.bleedTick >= 500){
       }
     }
 
+    /* ---- 整装待发：黑橄榄机枪将军大招散射；以朝植物方向为中心 ±20° 扇形；单次只触发一次，须全部释放完毕才能再触发；数量与伤害吃自身攻速倍率（封顶 10 倍） ---- */
+    if (z.ironLeader && z.scatterLeft > 0){
+      z.scatterTimer -= dt;
+      if (z.scatterTimer <= 0){
+        z.scatterTimer = 40;
+        const burst = Math.min(10, z.scatterLeft);
+        for (let k = 0; k < burst; k++){
+          const spread = (Math.random() * 2 - 1) * (Math.PI / 9); /* ±20° */
+          const ang = (z.scatterAng || 0) + spread;
+          const SPD = 0.3;
+          enemyBullets.push({
+            x: z.x, y: z.y,
+            vx: Math.cos(ang) * SPD,
+            vy: Math.sin(ang) * SPD,
+            damage: z.scatterDmg, dead: false, type: 'ironpea'
+          });
+        }
+        z.scatterLeft -= burst;
+      }
+    }
+
     /* ---- 蚀心瘴记：每秒按层数流失最大生命（非真伤，吃减伤） ---- */
     if (z.heartMark > 0){
       z.heartMarkTick += dt;
@@ -2400,18 +2620,20 @@ if (z.bleedTick >= 500){
       }
     }
 
-    /* ---- 黑机枪橄榄：每 0.1 秒发射铁豌豆（独立实体子弹，灰棕色，飞向最近植物） ---- */
-    if (z.gunner){
+    /* ---- 黑机枪橄榄：每 0.1 秒发射铁豌豆（独立实体子弹，灰银色 #b8bcc4，飞向最近植物） ---- */
+    /* 魅惑/召唤来的 gunner 不向植物开火（只近战作战） */
+    if (z.gunner && !z.isCharmed){
       z.gunTimer -= dt;
       if (z.gunTimer <= 0){
-        /* 副将：每损失 1/10 血量，攻速与铁豆伤害升一档，封顶原 10 倍 */
-        let interval = 100, ironDmg = 80;
+        /* 副将：每损失 1/10 血量，攻速与铁豆伤害升一档，封顶原 10 倍；整装待发（rally）铁豆基础 ×5 */
+        const rallyBase = zombieBuffs.rally ? 5 : 1;
+        let interval = 100, ironDmg = 80 * rallyBase;
         if (z.lieutenant){
           const lost = 1 - z.hp / z.maxHp;
           const stage = Math.min(10, Math.floor(lost * 10));
           const mult = Math.min(10, 1 + stage);
           interval = 100 / mult;
-          ironDmg = 80 * mult;
+          ironDmg = 80 * rallyBase * mult;
         }
         z.gunTimer = interval;
         let tp = null, nd = Infinity;
@@ -2430,7 +2652,71 @@ if (z.bleedTick >= 500){
             vy: Math.sin(ang) * IRON_SPD,
             damage: ironDmg, dead: false, type: 'ironpea'
           });
-          effects.push({ type:'text', x:z.x, y:z.y-40, text:'铁豌豆', life:700, maxLife:700, color:'#c8a878' });
+          effects.push({ type:'text', x:z.x, y:z.y-40, text:'铁豌豆', life:700, maxLife:700, color:'#b8bcc4' });
+        }
+      }
+    }
+
+    /* ---- 黑橄榄副将：防具还在时每 3 秒回复防具总韧性 1/5（只回防具、不回血），防具掉光停止 ---- */
+    if (z.oliveElite){
+      z.eliteRegenTimer -= dt;
+      if (z.eliteRegenTimer <= 0){
+        z.eliteRegenTimer = 3000;
+        const totalMax = z.layers.reduce(function(s, L){ return s + L.max; }, 0);
+        const totalNow = z.layers.reduce(function(s, L){ return s + L.hp; }, 0);
+        if (totalNow > 0 && totalNow < totalMax){
+          let remain = totalMax / 5;
+          for (let k = 0; k < z.layers.length && remain > 0; k++){
+            const L = z.layers[k];
+            const space = L.max - L.hp;
+            const use = Math.min(space, remain);
+            L.hp += use;
+            remain -= use;
+          }
+        }
+      }
+    }
+
+    /* ---- 铁豆领袖：每 0.5 秒射一颗铁豆（基础 80）；每损失 1/10 血伤害 ×5、攻速 ×2（叠加乘算），
+       单发伤害封顶为基础 80 的 50 倍（4000），攻速最高 ×20 封顶 ---- */
+    if (z.ironLeader){
+      z.gunTimer -= dt;
+      if (z.gunTimer <= 0){
+        const lost = Math.min(1, 1 - z.hp / z.maxHp);
+        const stage = Math.floor(lost * 10);
+        /* 伤害乘算 ×5/档，但单发封顶 80×50=4000，不再无上限；整装待发（rally）铁豆基础 ×5 */
+        const rallyBase = zombieBuffs.rally ? 5 : 1;
+        const dmgMult = Math.min(50, Math.pow(5, stage));
+        const spdMult = Math.min(20, Math.pow(2, stage));
+        z.gunTimer = 500 / spdMult;
+        let tp = null, nd = Infinity;
+        for (let pi = 0; pi < plants.length; pi++){
+          const p = plants[pi];
+          if (p.hp <= 0) continue;
+          const d = Math.hypot(p.x - z.x, p.y - z.y);
+          if (d < nd){ nd = d; tp = p; }
+        }
+        if (tp){
+          const ang = Math.atan2(tp.y - z.y, tp.x - z.x);
+          const IRON_SPD = 0.35;
+          enemyBullets.push({
+            x: z.x, y: z.y,
+            vx: Math.cos(ang) * IRON_SPD,
+            vy: Math.sin(ang) * IRON_SPD,
+            damage: Math.min(4000, 80 * rallyBase * dmgMult), dead: false, type: 'ironpea'
+          });
+          effects.push({ type:'text', x:z.x, y:z.y-40, text:'铁豆', life:700, maxLife:700, color:'#b8bcc4' });
+          /* 整装待发：每次开火 2% 概率放大招散射；按当前攻速倍率（封顶 10 倍）锁定总颗数与单发伤害，以本次朝向为中心 ±20° */
+          if (zombieBuffs.rally && (z.scatterLeft || 0) === 0 && Math.random() < 0.02){
+            const lost = Math.min(1, 1 - z.hp / z.maxHp);
+            const stage = Math.floor(lost * 10);
+            const spdMult = Math.min(10, Math.pow(2, stage));
+            z.scatterLeft = Math.round(150 * spdMult);
+            z.scatterDmg = Math.round(80 * spdMult);
+            z.scatterAng = ang;
+            z.scatterTimer = 0;
+            effects.push({ type:'text', x:z.x, y:z.y-50, text:'大招散射！', life:1200, maxLife:1200, color:'#ffd040' });
+          }
         }
       }
     }
@@ -2439,6 +2725,55 @@ if (z.bleedTick >= 500){
     if (z.giant && !z.giantDone && z.hp <= z.maxHp * 0.5){
       z.giantDone = true;
       triggerGiantHalf(z);
+    }
+
+    /* ---- 金鸡游艇国王：冲撞碾压；撞防碾压植物被击退 50px 顶回继续撞，撞不防碾压植物直接碾压 ---- */
+    if (z.impKing){
+      let tp = null, nd = Infinity;
+      for (let pi = 0; pi < plants.length; pi++){
+        const p = plants[pi];
+        if (p.hp <= 0) continue;
+        const d = Math.hypot(p.x - z.x, p.y - z.y);
+        if (d < nd){ nd = d; tp = p; }
+      }
+      if (tp){
+        const ang = Math.atan2(tp.y - z.y, tp.x - z.x);
+        const spd = ZOMBIE_SPEED * z.speedMult;
+        z.vx = Math.cos(ang) * spd;
+        z.vy = Math.sin(ang) * spd;
+        z.x += z.vx * dt;
+        z.y += z.vy * dt;
+        const contact = Math.hypot(tp.x - z.x, tp.y - z.y) < tp.r + z.r + 2;
+        if (contact){
+          if (tp.noCrush){
+            /* 防碾压植物：自身被击退 50px，顶回后继续撞 */
+            z.x -= Math.cos(ang) * 50;
+            z.y -= Math.sin(ang) * 50;
+            effects.push({ type:'text', x:z.x, y:z.y-40, text:'顶回！', life:800, maxLife:800, color:'#ffd040' });
+          } else {
+            /* 不防碾压：直接碾压，冲撞伤害 2000 */
+            applyDamageToPlant(tp, z.chargeDmg * dt / BITE_INTERVAL, false);
+          }
+        }
+      }
+      continue;
+    }
+
+    /* ---- 究极小鬼国王：只向屏幕下方外逃，不攻击不魅惑；逃出场外或被击退到场外后，
+       在僵尸生成点重新生成一只满血金鸡游艇国王 ---- */
+    if (z.impKingEscape){
+      z.vx = 0;
+      z.vy = ZOMBIE_SPEED * z.speedMult;
+      z.x += z.vx * dt;
+      z.y += z.vy * dt;
+      const out = z.x - z.r < a.x || z.x + z.r > a.x + a.w || z.y - z.r > a.y + a.h;
+      if (out || z.knockedOut){
+        z.dead = true;
+        const nk = makeZombieObj('imp_king', a.x + a.w - 110, a.y + a.h - 40 - ZOMBIE_R * 1.5);
+        zombies.push(nk);
+        effects.push({ type:'text', x:a.x+a.w-110, y:a.y+a.h-80, text:'金鸡游艇国王归来！', life:1500, maxLife:1500, color:'#ffd040' });
+      }
+      continue;
     }
 
     /* ---- 自爆小丑 ---- */
@@ -2458,7 +2793,8 @@ z.dead = true;
             const p = plants[pi];
             if (p.hp <= 0) continue;
             if (Math.hypot(p.x - z.x, p.y - z.y) < 150){
-              applyDamageToPlant(p, 1000000, true);
+              /* 自爆小丑：造成目标最大血量 50%（不再固定 100 万） */
+              applyDamageToPlant(p, p.maxHp * 0.5, true);
             }
           }
           continue;
@@ -2518,26 +2854,28 @@ if (p.hp <= 0 || p.noBlock) continue;
 
       if (target.name){
         /* 是植物 */
+        /* 黑橄榄副将：被它啃到的植物 3 秒内无法回血 */
+        if (z.oliveElite) target.healBlockTimer = 3000;
         let finalDmg = dmg;
         if (target.isDefense && target.limitDmg > 0){
           finalDmg = Math.min(dmg, target.limitDmg * dt / BITE_INTERVAL + dmg * 0.15);
         }
-        /* 黑将军：非防御植物一口秒杀并转化 */
-        if (z.leader && !target.isDefense && !target.noCrush && target.limitDmg === 0){
+        /* 黑将军：非防御植物一口秒杀并转化；铁豆领袖走普通分支，防御植物照吃 limitDmg 限伤 */
+        if (z.key === 'black_general' && !target.isDefense && !target.noCrush && target.limitDmg === 0){
 convertPlantToZombie(target);
-        } else if (z.leader && target.isDefense){
+        } else if (z.key === 'black_general' && target.isDefense){
           const leaderBite = Math.min(1000000, z.biteDmg) * dt / BITE_INTERVAL;
-          applyDamageToPlant(target, leaderBite, false);
+          applyDamageToPlant(target, leaderBite, false, z.giant ? { smash: true } : null);
           /* 荆棘护甲：反弹本次啃咬 50% 真实伤害 */
           if (boughtOnce.thorn) damageZombie(z, leaderBite * 0.5, z.x, z.y, '荆棘护甲', { trueDmg: true });
         } else {
-          applyDamageToPlant(target, finalDmg, false);
+          applyDamageToPlant(target, finalDmg, false, z.giant ? { smash: true } : null);
           /* 荆棘护甲：反弹本次啃咬 50% 真实伤害 */
           if (boughtOnce.thorn && finalDmg > 0) damageZombie(z, finalDmg * 0.5, z.x, z.y, '荆棘护甲', { trueDmg: true });
         }
       } else {
         /* 是僵尸（互殴） */
-        if (z.leader){
+        if (z.key === 'black_general'){
           if (!target.limitDmg) damageZombie(target, z.biteDmg * dt / BITE_INTERVAL * 3, target.x, target.y, '黑将军');
           else damageZombie(target, z.biteDmg * dt / BITE_INTERVAL, target.x, target.y, '黑将军');
         } else {
@@ -2557,6 +2895,8 @@ convertPlantToZombie(target);
         let spd = ZOMBIE_SPEED * z.speedMult;
         if (z.slowTimer > 0) spd *= 0.75;
         spd *= (z.slowMult || 1);
+        /* 金鸡游艇国王在场：全场僵尸 +20% 移速 */
+        if (zombies.some(function(o){ return o.impKing && !o.dead; })) spd *= 1.2;
         z.vx = Math.cos(ang) * spd;
         z.vy = Math.sin(ang) * spd;
 }
@@ -2611,7 +2951,7 @@ function checkCharmMerge(){
 
     /* 第一层：50 只普通魅惑僵尸 → 特种魅惑僵尸
        血量 = 50 只 maxHp 总和 ×100；伤害 = 单只 ×100 */
-    const normal = zombies.filter(function(z){ return !z.dead && z.isCharmed && !z.isSpecialCharm; });
+    const normal = zombies.filter(function(z){ return !z.dead && z.isCharmed && !z.isSpecialCharm && !z.noMerge; });
     if (normal.length >= 50){
       const group = normal.slice(0, 50);
       let sumMaxHp = 0;
@@ -2654,8 +2994,8 @@ function triggerGiantHalf(z){
   effects.push({ type:'text', x:z.x, y:z.y-50, text:'觉醒！', life:1500, maxLife:1500, color:'#ffdd44' });
 
   if (kind === 'white'){
-    /* 扔 1 只小鬼：直接召唤一个高坚果僵尸 */
-    const g = makeZombieObj('wallnut', z.x - 60, z.y + (Math.random()-0.5)*80);
+    /* 扔 1 只小鬼僵尸（朝植物方投出） */
+    const g = makeZombieObj('imp', z.x - 60, z.y + (Math.random()-0.5)*80);
     zombies.push(g);
     effects.push({ type:'text', x:z.x, y:z.y-70, text:'扔出小鬼！', life:1200, maxLife:1200, color:'#fff' });
   } else if (kind === 'blue'){
@@ -2663,9 +3003,9 @@ function triggerGiantHalf(z){
     z.speedMult *= 1.8;
     effects.push({ type:'text', x:z.x, y:z.y-70, text:'极速！', life:1200, maxLife:1200, color:'#60a0ff' });
   } else if (kind === 'yellow'){
-    /* 扔 5 鬼 */
+    /* 扔 5 只小鬼僵尸（朝植物方投出） */
     for (let i = 0; i < 5; i++){
-      const g = makeZombieObj('wallnut', z.x - 60 - Math.random()*60, z.y + (Math.random()-0.5)*160);
+      const g = makeZombieObj('imp', z.x - 60 - Math.random()*60, z.y + (Math.random()-0.5)*160);
       zombies.push(g);
     }
     effects.push({ type:'text', x:z.x, y:z.y-70, text:'5 鬼齐发！', life:1200, maxLife:1200, color:'#ffff60' });
@@ -2683,10 +3023,40 @@ for (let i = 0; i < 3; i++){
 }
 
 /* ==================== 植物受伤 ==================== */
-function applyDamageToPlant(p, dmg, isTrue){
+function applyDamageToPlant(p, dmg, isTrue, src){
   if (p.hp <= 0) return;
   if (p.godShield > 0) return;   /* 战术充能：装备提供的开局 1.5 秒无敌金身，保留 */
   if (p.ult) return;             /* 大招期间完全无敌，持续时长=大招剩余；黑将军转化不走本函数，仍可被转化 */
+
+  /* 玄钢地刺：只被砸击型（巨人这类）打到，普通啃咬/子弹打不到 */
+  if (p.isSpike && !(src && src.smash)) return;
+
+  /* 黑曜石堡垒坚果：先把上次记录的原始伤害反弹出去，再记录本次新值（原始值=过限伤/减伤之前） */
+  if (p.obsidianFort){
+    if (p.recorded > 0){
+      const alive = zombies.filter(function(z){ return !z.dead && !z.isCharmed; });
+      if (spBuffs.obsidianLink){
+        /* 连锁玄营：每个僵尸都吃完整记录值，先叠红温等全局加伤，最后×2；非真实伤害、过敌方减伤 */
+        const full = p.recorded * 2;
+        for (let i = 0; i < alive.length; i++){
+          damageZombie(alive[i], full, alive[i].x, alive[i].y, '黑曜石堡垒反弹');
+        }
+      } else {
+        /* 无词条：记录值÷场上僵尸总数平分给全屏所有僵尸，吃红温全局加伤，非真实伤害、过敌方减伤 */
+        const per = alive.length ? p.recorded / alive.length : 0;
+        for (let i = 0; i < alive.length; i++){
+          damageZombie(alive[i], per, alive[i].x, alive[i].y, '黑曜石堡垒反弹');
+        }
+      }
+      p.recorded = 0;
+    }
+    p.recorded = dmg;
+  }
+
+  /* 冰萃火炼：黑曜石坚果、玄钢坚果、玄钢地刺、黑曜石堡垒坚果受到的伤害全部÷2 */
+  if (spBuffs.iceQuench && (p.key === 'obsidian' || p.key === 'steel_nut' || p.isSpike || p.obsidianFort)){
+    dmg *= 0.5;
+  }
 
   if (!isTrue && p.limitDmg > 0){
     /* 限伤：每次最多吃 limitDmg（按帧折算更合理，这里直接按瞬时上限处理） */
@@ -2823,6 +3193,9 @@ if (timerMoon >= 1000){
       for (let i = 0; i < plants.length; i++){
         const p = plants[i];
         if (p.hp <= 0) continue;
+        /* 黑将军在场只对植物方禁疗；黑橄榄副将啃咬挂的 3 秒禁疗同样阻断 */
+        const generalHere = zombies.some(function(z){ return z.key === 'black_general' && !z.dead; });
+        if (generalHere || p.healBlockTimer > 0) continue;
         let h = heal;
         if (p.hp < p.maxHp * 0.5) h *= 3;
         p.hp = Math.min(p.maxHp, p.hp + h);
@@ -3224,6 +3597,17 @@ function renderShop(){
     });
   }
 
+  /* 重击 → 场上存在铁豆机枪射手 / 铁豆超级机枪射手才刷出；每层击退概率 +5%，限购 10 次，封顶 50% */
+  const ironOnField = plants.some(function(p){ return p.hp > 0 && (p.key === 'iron_gunner' || p.key === 'iron_gunner_super'); });
+  if (ironOnField){
+    const hv = shopBuffs.heavyHit || 0;
+    if (hv >= 10) addBtn('重击 10/10', null, true, null);
+    else addBtn('重击 ' + hv + '/10 (10000)', '#8a909a', false, function(){
+      if (score < 10000){ notify('积分不足！'); return; }
+      score -= 10000; shopBuffs.heavyHit = hv + 1; renderShop();
+    });
+  }
+
   /* 寒冰超级专属 */
   if (hasRole('ice_super')){
     if (spBuffs.coldSnap >= 10) addBtn('气温骤降 10/10', null, true, null);
@@ -3317,6 +3701,19 @@ function renderShop(){
       score -= 15000; spBuffs.heartYinluo = true; renderShop();
     });
   }
+
+  /* 通用强化词条：冰萃火炼 / 连锁玄营（各 25000） */
+  if (spBuffs.iceQuench) addBtn('冰萃火炼', null, true, null);
+  else addBtn('冰萃火炼 (25000)', '#3090c0', false, function(){
+    if (score < 25000){ notify('积分不足！'); return; }
+    score -= 25000; spBuffs.iceQuench = true; renderShop();
+  });
+
+  if (spBuffs.obsidianLink) addBtn('连锁玄营', null, true, null);
+  else addBtn('连锁玄营 (25000)', '#3060a0', false, function(){
+    if (score < 25000){ notify('积分不足！'); return; }
+    score -= 25000; spBuffs.obsidianLink = true; renderShop();
+  });
 }
 
 function buyShopItem(id){
@@ -3489,6 +3886,7 @@ else if (b.type.indexOf('poison') >= 0) ctx.fillStyle = '#80ff80';
     else if (b.type === 'heart_pearl') ctx.fillStyle = '#c040e0';
     else if (b.type === 'heart_soul') ctx.fillStyle = '#7010a0';
     else if (b.type === 'vortex') ctx.fillStyle = '#60d0ff';
+    else if (b.type === 'iron') ctx.fillStyle = '#b8bcc4';
     else ctx.fillStyle = b.color;
     ctx.fill();
     ctx.strokeStyle = b.big ? '#ffdd44' : '#fff';
@@ -3496,20 +3894,20 @@ else if (b.type.indexOf('poison') >= 0) ctx.fillStyle = '#80ff80';
     ctx.stroke();
   }
 
-  /* ---- 敌方铁豌豆（灰棕色实体） ---- */
+  /* ---- 敌方铁豌豆（灰银色实体 #b8bcc4） ---- */
   for (let i = 0; i < enemyBullets.length; i++){
     const eb = enemyBullets[i];
     ctx.beginPath();
     ctx.arc(eb.x, eb.y, BULLET_R, 0, Math.PI*2);
-    ctx.fillStyle = '#9c7a52';
+    ctx.fillStyle = '#b8bcc4';
     ctx.fill();
-    ctx.strokeStyle = '#5a4632';
+    ctx.strokeStyle = '#7a828c';
     ctx.lineWidth = 1.5;
     ctx.stroke();
     /* 高光小点，体现金属感 */
     ctx.beginPath();
     ctx.arc(eb.x - 2, eb.y - 2, 1.8, 0, Math.PI*2);
-    ctx.fillStyle = '#d8c0a0';
+    ctx.fillStyle = '#eef1f5';
     ctx.fill();
   }
 
@@ -3549,6 +3947,16 @@ ctx.lineWidth = 2.5;
 
     if (settings.showHpBar){
       drawHPBar(p.x, p.y - p.r - 12, 50, 5, p.hp / p.maxHp, '#5cb85c');
+      /* 护盾在血条上叠加显示：蓝色细条，按 shield / shieldCap（无 cap 时按 maxHp） */
+      if (p.shield > 0){
+        const sc = p.shieldCap || p.maxHp;
+        const sRatio = Math.max(0, Math.min(1, p.shield / sc));
+        ctx.fillStyle = '#3f8cff';
+        ctx.fillRect(p.x - 25, p.y - p.r - 18, 50 * sRatio, 3);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(p.x - 25, p.y - p.r - 18, 50, 3);
+      }
     }
   }
 
