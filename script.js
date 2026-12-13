@@ -419,10 +419,10 @@ const CODEX = [
         '· 防具还在时每 3 秒回复防具总韧性的 1/5（只回防具韧性、不回血量），防具掉光后停止回复也不回血。',
         '· 免疫击退 / 黄油 / 定身 / 寒冷（冰冻），不免疫红温；被它啃到的植物 3 秒内无法回血。'
       ]},
-      { name: '铁豆领袖（首领）', desc: [
+      { name: '机枪黑橄榄将军', desc: [
         '· 每 0.5 秒射一颗铁豆，铁豆基础伤害 80；每损失 1/10（10%）血，铁豆伤害 ×5、攻速 ×2（叠加乘算），单发伤害封顶为基础 80 的 50 倍（4000），攻速最高 ×20 封顶。',
         '· 移速比普通高坚果僵尸快 2.5 倍；啃食伤害 350/秒。',
-        '· 免疫击退 / 黄油 / 定身 / 寒冷 / 魅惑 / 眩晕 / 吞噬；在场固定召唤 2 只黑橄榄机枪射手僵尸（自带增伤的副将），召唤独立、不同生共死。'
+        '· 免疫击退 / 黄油 / 定身 / 寒冷 / 魅惑 / 眩晕 / 吞噬；在场固定召唤 2 只机枪黑橄榄副将（自带增伤），召唤独立、不同生共死。'
       ]},
       { name: '小鬼僵尸', desc: [
         '· 240 血 / 啃 50 / 移速 1.5 倍 / 半径 10；由白眼、黄眼巨人半血时投掷出场。'
@@ -657,7 +657,7 @@ giant_red:      { name:'红眼巨人', color:'#a02020', glow:'#ff6060', hp:60000
   olive_gunner:   { name:'黑机枪橄榄僵尸', color:'#2a2a2a', glow:'#777', hp:6000, biteDmg:100, speedMult:1.5625, gunner:true, layers:[] },
   olive_gunner_lt:{ name:'黑机枪橄榄副将', color:'#3a2a1a', glow:'#ffb060', hp:6000, biteDmg:100, speedMult:1.5625, gunner:true, lieutenant:true, layers:[] },
   olive_elite:   { name:'黑橄榄副将', color:'#1a2a4a', glow:'#6a9aff', hp:24000, biteDmg:300, speedMult:1.5, oliveElite:true, immuneKnockback:true, immuneButter:true, immuneStun:true, immuneCold:true, layers:[['黑橄榄壳','#3a5cff',15000],['黑橄榄桶','#c8c8c8',8000]] },
-  iron_leader:   { name:'铁豆领袖', color:'#3a3f4a', glow:'#b8bcc4', hp:48000, biteDmg:350, speedMult:2.5, r:ZOMBIE_R*1.5, leader:true, ironLeader:true, immuneKnockback:true, immuneButter:true, immuneStun:true, immuneCold:true, immuneCharm:true, immuneDevour:true, layers:[] },
+  iron_leader:   { name:'机枪黑橄榄将军', color:'#3a3f4a', glow:'#b8bcc4', hp:48000, biteDmg:350, speedMult:2.5, r:ZOMBIE_R*1.5, leader:true, ironLeader:true, immuneKnockback:true, immuneButter:true, immuneStun:true, immuneCold:true, immuneCharm:true, immuneDevour:true, layers:[] },
   charmed:        { name:'魅惑僵尸', color:'#d050a0', glow:'#ff90d0', hp:240, biteDmg:50, isCharmed:true, r:5, layers:[] },
   imp:            { name:'小鬼僵尸', color:'#c88a5a', glow:'#ffb080', hp:240, biteDmg:50, speedMult:1.5, r:10, layers:[] },
   imp_king:       { name:'金鸡游艇国王', color:'#e8b400', glow:'#fff060', hp:48000, biteDmg:2000, speedMult:5, r:35, leader:true, impKing:true, chargeDmg:2000, immuneButter:true, immuneStun:true, immuneCold:true, immuneCharm:true, immuneDevour:true, layers:[['游艇护甲','#ffd040',24000]] },
@@ -1494,11 +1494,11 @@ function initRound(){
     const slot = Math.min(72, (a.w - 120) / Math.max(1, 3));
     const py = a.y + a.h - 40 - ZOMBIE_R * 1.5;
     const nz = makeZombieObj(lk, a.x + a.w - 110 - zombies.length * slot, py);
-    /* 铁豆领袖被动：在场固定召唤 2 只「黑橄榄机枪射手僵尸」（独立、不同生共死） */
+    /* 机枪黑橄榄将军（铁豆领袖）被动：在场固定召唤 2 只机枪黑橄榄副将（独立、不同生共死） */
     if (lk === 'iron_leader'){
       for (let k = 0; k < 2; k++){
         const lt = makeZombieObj('olive_gunner_lt', nz.x - slot * (k + 1), nz.y);
-        lt.name = '黑橄榄机枪射手僵尸';
+        lt.name = '机枪黑橄榄副将';
         zombies.push(lt);
       }
     }
@@ -2866,7 +2866,7 @@ if (z.bleedTick >= 500){
        在僵尸生成点重新生成一只满血金鸡游艇国王 ---- */
     if (z.impKingEscape){
       z.vx = 0;
-      z.vy = ZOMBIE_SPEED * z.speedMult;
+      z.vy = ZOMBIE_SPEED;   /* 逃跑速度=普通僵尸（高坚果僵尸）移速，不再额外放慢 */
       z.x += z.vx * dt;
       z.y += z.vy * dt;
       const out = z.x - z.r < a.x || z.x + z.r > a.x + a.w || z.y - z.r > a.y + a.h;
