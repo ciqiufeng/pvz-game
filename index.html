@@ -11,20 +11,26 @@
 
 <div class="topbar">
   <button onclick="toggleStats()">统计</button>
-  <button onclick="togglePanel('settingsPanel')">设置</button>
+  <button onclick="openSettings()">设置</button>
 </div>
 
-<div class="panel" id="settingsPanel">
-  <h2>设置</h2>
-  <div class="row"><span>图鉴</span><button onclick="openCodex()">打开</button></div>
-  <div class="row"><span>更新公告</span><button onclick="openChangelog()">打开</button></div>
-  <div class="row"><span>全屏</span><button onclick="toggleFullscreen()">切换</button></div>
-  <div class="row"><span>伤害飘字</span><button id="set_showDmgText" onclick="toggleSetting('showDmgText')">伤害飘字：开</button></div>
-  <div class="row"><span>特效</span><button id="set_showEffects" onclick="toggleSetting('showEffects')">特效：开</button></div>
-  <div class="row"><span>头顶血条</span><button id="set_showHpBar" onclick="toggleSetting('showHpBar')">头顶血条：开</button></div>
-  <div class="row"><span>面板</span><button id="set_showDetails" onclick="toggleSetting('showDetails')">面板：开</button></div>
-  <button class="danger" id="exitConfirmBtn" onclick="confirmExitToMenu()">重新选择阵营</button>
-  <button onclick="togglePanel('settingsPanel')">关闭</button>
+<!-- 设置：全屏独立页，打开即暂停游戏，返回后恢复 -->
+<div id="settingsScreen">
+  <div class="codex-head">
+    <h2>设置</h2>
+    <button class="codex-close" onclick="closeSettings()">返回</button>
+  </div>
+  <div id="settingsBody">
+    <div class="row"><span>图鉴</span><button onclick="openCodex()">打开</button></div>
+    <div class="row"><span>更新公告</span><button onclick="openChangelog()">打开</button></div>
+    <div class="row"><span>全屏</span><button onclick="toggleFullscreen()">切换</button></div>
+    <div class="row"><span>伤害飘字</span><button id="set_showDmgText" onclick="toggleSetting('showDmgText')">伤害飘字：开</button></div>
+    <div class="row"><span>特效</span><button id="set_showEffects" onclick="toggleSetting('showEffects')">特效：开</button></div>
+    <div class="row"><span>头顶血条</span><button id="set_showHpBar" onclick="toggleSetting('showHpBar')">头顶血条：开</button></div>
+    <div class="row"><span>面板</span><button id="set_showDetails" onclick="toggleSetting('showDetails')">面板：开</button></div>
+    <div class="row"><span>大招弹道</span><button id="set_ultDirect" onclick="toggleUltDirect()">大招弹道：散射</button></div>
+    <button class="danger" id="exitConfirmBtn" onclick="confirmExitToMenu()">重新选择阵营</button>
+  </div>
 </div>
 
 <div id="statsPopup">

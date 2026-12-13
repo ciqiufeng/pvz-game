@@ -17,6 +17,7 @@ button, .choice, .back, .codex-tab{touch-action:manipulation}
 .panel .row button{width:auto;white-space:nowrap;padding:7px 13px;border:none;border-radius:7px;background:#3a7bd5;color:#fff;font-size:14px;cursor:pointer}
 .panel button{margin-top:15px;width:100%;padding:9px;border:none;border-radius:7px;background:#3a7bd5;color:#fff;font-size:15px;cursor:pointer}
 .panel button.danger{background:#a03030}
+.panel .row button:disabled,.panel button:disabled{background:#555;color:#999;cursor:not-allowed;opacity:.7}
 
 /* ===== 开始界面（原版小尺寸） ===== */
 #startScreen{position:fixed;inset:0;background:rgba(0,0,0,.94);display:flex;flex-direction:column;align-items:center;justify-content:safe center;z-index:50;overflow-y:auto;padding:20px}
@@ -141,3 +142,13 @@ button, .choice, .back, .codex-tab{touch-action:manipulation}
 .train-label{font-size:13px;color:#bbb;margin-bottom:4px}
 .train-value{font-size:18px;white-space:nowrap;color:#ffdd44;font-weight:bold;line-height:1.2;word-break:break-all}
 #trainBack{display:block;margin:11px auto 0;padding:9px 22px;border:none;border-radius:9px;background:#3a3a3a;color:#ddd;font-size:14px;cursor:pointer}
+
+/* ===== 设置全屏独立页 ===== */
+#settingsScreen{position:fixed;inset:0;background:#101210;z-index:70;display:none;flex-direction:column;padding:10px 10px 0}
+#settingsScreen.show{display:flex}
+#settingsBody{flex:1;overflow-y:auto;padding:0 6px 40px;-webkit-overflow-scrolling:touch}
+#settingsBody .row{display:flex;justify-content:space-between;align-items:center;gap:13px;padding:11px 4px;border-bottom:1px solid #2e2e2e;font-size:15px;color:#eee}
+#settingsBody .row button{width:auto;white-space:nowrap;padding:8px 15px;border:none;border-radius:7px;background:#3a7bd5;color:#fff;font-size:14px;cursor:pointer}
+#settingsBody > button{display:block;width:100%;margin-top:16px;padding:11px;border:none;border-radius:8px;background:#3a7bd5;color:#fff;font-size:15px;cursor:pointer}
+#settingsBody > button.danger{background:#a03030}
+#settingsBody .row button:disabled,#settingsBody > button:disabled{background:#555;color:#999;cursor:not-allowed;opacity:.7}
