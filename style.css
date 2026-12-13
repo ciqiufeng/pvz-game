@@ -34,10 +34,13 @@ button, .choice, .back, .codex-tab{touch-action:manipulation}
 #startScreen .startBtn{padding:11px 44px;border:none;border-radius:9px;background:#f5c542;color:#222;font-size:18px;font-weight:bold;cursor:pointer;display:none}
 .back{margin-top:18px;font-size:14px;color:#3a7bd5;cursor:pointer}
 
-/* 困难模式行 */
-#hardModeRow{margin:13px 0 18px;padding:9px 13px;font-size:14px;color:#ff8888;font-weight:bold;text-align:center;background:#261414;border:2px solid #6a2a2a;border-radius:9px;line-height:1.75}
-#hardModeRow label{display:flex;align-items:center;justify-content:center;gap:8px}
-#hardModeRow input[type=checkbox]{transform:scale(1.5);width:18px;height:18px;margin-right:6px;accent-color:#f5c542}
+/* 五档难度选择行 */
+#difficultyRow{margin:13px 0 18px;padding:11px 13px;text-align:center;background:#202018;border:2px solid #6a5a2a;border-radius:9px;line-height:1.6}
+#difficultyRow .diff-label{font-size:14px;color:#ffdd88;font-weight:bold;margin-bottom:9px}
+#difficultyRow .diff-grid{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#difficultyRow .diff-btn{padding:8px 15px;border:2px solid #666;border-radius:8px;background:#2a2a2a;color:#eee;font-size:14px;font-weight:bold;cursor:pointer}
+#difficultyRow .diff-btn.active{background:#f5c542;color:#222;border-color:#f5c542}
+#difficultyRow .diff-btn:hover{filter:brightness(1.2)}
 
 /* 选人搜索框 */
 #roleSearch{display:block;width:92%;max-width:420px;margin:0 auto 11px;padding:9px 13px;font-size:14px;border:2px solid #555;border-radius:8px;background:#111;color:#eee;outline:none}
@@ -116,6 +119,8 @@ button, .choice, .back, .codex-tab{touch-action:manipulation}
 
 /* ===== 存档 / 导入 / 确认 / 僵尸词条 弹窗 ===== */
 #saveModal,#importModal,#confirmModal,#zombieBuffModal{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:80;display:none;align-items:center;justify-content:center;padding:16px}
+/* 确认框浮在词条弹窗之上（词条弹窗同 z-index 且 DOM 在后，会盖住确认框） */
+#confirmModal{z-index:90}
 .save-box{background:#222;border:2px solid #f5c542;border-radius:10px;padding:16px;width:92vw;max-width:480px;max-height:92vh;overflow-y:auto}
 .save-box h3{color:#f5c542;font-size:18px;text-align:center;margin-bottom:12px}
 .save-box p{font-size:14px;color:#bbb;line-height:1.7;margin-bottom:14px;text-align:left}

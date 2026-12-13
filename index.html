@@ -117,9 +117,15 @@
 <div id="startScreen">
   <div id="sideSelect">
     <h1>植物大战讲解师</h1>
-    <div id="hardModeRow">
-      <label><input type="checkbox" id="hardModeCheckbox">
-      困难模式（僵尸更强，可选 3 个植物）</label>
+    <div id="difficultyRow">
+      <div class="diff-label">难度选择（僵尸强度 / 可选植物数）</div>
+      <div class="diff-grid">
+        <button class="diff-btn" data-d="0">普通</button>
+        <button class="diff-btn" data-d="1">困难</button>
+        <button class="diff-btn" data-d="2">炼狱</button>
+        <button class="diff-btn" data-d="3">进化</button>
+        <button class="diff-btn" data-d="4">诅咒</button>
+      </div>
     </div>
     <p>选择你的植物</p>
     <div class="choices">

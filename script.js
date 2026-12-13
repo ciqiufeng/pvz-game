@@ -63,6 +63,11 @@ document.addEventListener('DOMContentLoaded', function(){
   const cancel = document.getElementById('confirmCancel');
   if (ok) ok.onclick = function(){ const cb = _confirmCb; closeConfirm(); if (cb) cb(); };
   if (cancel) cancel.onclick = function(){ closeConfirm(); };
+  /* 五档难度按钮绑定 */
+  document.querySelectorAll('#difficultyRow .diff-btn').forEach(function(b){
+    b.onclick = function(){ selectDifficulty(parseInt(b.getAttribute('data-d'), 10)); };
+  });
+  syncDifficultyUI();
 });
 
 /* ===== 轻提示：不用原生 alert，原生弹窗会强制退出全屏，且要手动点掉 ===== */
@@ -124,11 +129,14 @@ function openZombieBuffModal(){
     b.className = 'zbuff-btn';
     b.innerHTML = '<span class="zbuff-name">' + o.name + '</span>' + o.desc;
     b.onclick = function(){
-      /* 点一个词条：选中记录、关掉弹窗、直接进入下一轮，不再连弹第二个 */
-      zombieBuffs[o.id] = true;
-      zombieBuffPickedThisRound = true;
-      m.style.display = 'none';
-      advanceRound();
+      /* 仿选植物阵：先弹通用确认框。取消 → 确认框关闭、词条弹窗保持，可继续点别的词条；
+         确定 → 才记录词条、关闭弹窗并进入下一轮。绝不在点词条时直接推进，避免误点卡死/连弹 */
+      openConfirm('确定选择词条【' + o.name + '】？', function(){
+        zombieBuffs[o.id] = true;
+        zombieBuffPickedThisRound = true;
+        m.style.display = 'none';
+        advanceRound();
+      });
     };
     box.appendChild(b);
   });
@@ -143,12 +151,12 @@ const CODEX = [
     cat: '一、基础规则',
     items: [
       { name: '选人与开局', desc: [
-        '· 普通模式最多选 2 个植物；勾选困难模式后可选 3 个。',
+        '· 主界面先选五档难度（普通/困难/炼狱/进化/诅咒），可选植物数 3/3/3/4/5。',
         '· 选人界面顶部可按名字搜索；点植物会先弹确认框，确定才加入/移除。',
         '· 初始积分 2000、初始阳光 2000，阳光上限 15000。'
       ]},
       { name: '回合结算与积分', desc: [
-        '· 每回合胜利的积分奖励：普通 1000 / 困难 2500。',
+        '· 每回合胜利的基础积分：普通 1000 / 困难 2000 / 炼狱 3000 / 进化 4000（×1.5=6000）/ 诅咒 6000（×2=12000）。',
         '· 经济核心：奖励 ×2，并把等额积分同时加进阳光。',
         '· 积分暴涨：在基础奖励上再 +500%，第 10 轮后每轮 -10%，保底每轮 100。'
       ]},
@@ -173,6 +181,33 @@ const CODEX = [
         '· 力量：每层 +60%；樱桃系每层 +80%（全场最高）。',
         '· 血量：每层 +40%；生命扩容每层再 +100%（满 5 层 = 6 倍血）。',
         '· 基因重组：每层间隔 ÷1.15、伤害 ×1.2。'
+      ]}
+    ]
+  },
+
+  {
+    cat: '难度梯度',
+    items: [
+      { name: '五档总览', desc: [
+        '· 普通：血量成长 +20%/回合、群体护甲 5/回合、啃咬 +10%/回合、基础积分 1000、可选 3 株。',
+        '· 困难：血量 +50%/回合、护甲 10/回合、啃咬 +20%/回合、积分 2000、可选 3 株。',
+        '· 炼狱：血量 +100%/回合、护甲 20/回合、啃咬 +50%/回合、积分 3000、可选 3 株。',
+        '· 进化：血量 +200%/回合、护甲 50/回合、啃咬 +100%/回合、积分 4000×1.5=6000、可选 4 株。',
+        '· 诅咒：血量 +300%/回合、护甲 100/回合、啃咬 +200%/回合、积分 6000×2=12000、可选 5 株。'
+      ]},
+      { name: '成长公式', desc: [
+        '· 血量：总血 = 基础 ×(1 + 血量成长 ×(回合-1))，线性叠加。',
+        '· 群体护甲：每回合叠加 档位护甲值（5/10/20/50/100），随回合实时累积。',
+        '· 啃咬：啃咬 = 基础 ×(1 + 啃咬成长 ×(回合-1))。'
+      ]},
+      { name: '开局底子加成（方案A，一次性）', desc: [
+        '· 普通/困难：移速 ×1.1、伤害 ×1.2、血量 ×1.2，开局 spawn 时乘一次，不复利。',
+        '· 炼狱/进化：移速 ×1.2、伤害 ×1.4、血量 ×1.5。',
+        '· 诅咒：移速 ×1.5、伤害 ×1.9、血量 ×2.2。'
+      ]},
+      { name: '灰烬穿甲差异', desc: [
+        '· 普通/困难/炼狱：坍缩黑洞的灰烬无视护甲，直击本体。',
+        '· 进化/诅咒：灰烬先扣壳层与将军光环护甲，再扣本体，不再无视防具。'
       ]}
     ]
   },
@@ -631,6 +666,7 @@ giant_red:      { name:'红眼巨人', color:'#a02020', glow:'#ff6060', hp:60000
 
 /* ==================== 全局状态 ==================== */
 let plants = [], zombies = [], bullets = [], enemyBullets = [], effects = [], blackholes = [], poisons = [], spirals = [];
+let floatTextCount = 0;   /* 伤害飘字在屏数量计数，封顶 40，防刷屏掉帧（不改数值） */
 let gameOver = false, lastTime = 0, round = 1;
 /* 暂停（图鉴打开时） / 训练模式 / 是否有一局正在进行（决定退出时要不要问存档） */
 let paused = false;
@@ -645,7 +681,35 @@ let pendingBuffs = [];
 let damageStats = {}, totalDamage = 0;
 let statsDirty = true;   /* 伤害统计面板脏标记：仅数值变化时才重绘 DOM，避免每帧 innerHTML 重排卡顿 */
 let score = 2000, sun = 2000;
-let isHardMode = false;
+
+/* ===== 五档难度：0 普通 / 1 困难 / 2 炼狱 / 3 进化 / 4 诅咒 =====
+   hpGrow：血量线性成长系数（总血 = 基础 ×(1+hpGrow×(回合-1))）
+   armor：每回合叠加的群体护甲（护甲 = armor×回合）
+   biteGrow：啃咬线性成长系数（啃咬 = 基础 ×(1+biteGrow×(回合-1))）
+   reward：回合基础积分（进化 ×1.5、诅咒 ×2 在结算处再乘）
+   maxPlants：可选植物数
+   baseSpd/baseDmg/baseHp：方案A 开局一次性底子倍率（spawn 时乘一次，不复利）
+   ashPierce：灰烬（坍缩黑洞）是否无视护甲；进化/诅咒先扣防具 */
+const DIFFICULTIES = [
+  { name:'普通', hpGrow:0.2, armor:5,   biteGrow:0.1, reward:1000, maxPlants:3, baseSpd:1.1, baseDmg:1.2, baseHp:1.2, ashPierce:true  },
+  { name:'困难', hpGrow:0.5, armor:10,  biteGrow:0.2, reward:2000, maxPlants:3, baseSpd:1.1, baseDmg:1.2, baseHp:1.2, ashPierce:true  },
+  { name:'炼狱', hpGrow:1.0, armor:20,  biteGrow:0.5, reward:3000, maxPlants:3, baseSpd:1.2, baseDmg:1.4, baseHp:1.5, ashPierce:true  },
+  { name:'进化', hpGrow:2.0, armor:50,  biteGrow:1.0, reward:4000, maxPlants:4, baseSpd:1.2, baseDmg:1.4, baseHp:1.5, ashPierce:false },
+  { name:'诅咒', hpGrow:3.0, armor:100, biteGrow:2.0, reward:6000, maxPlants:5, baseSpd:1.5, baseDmg:1.9, baseHp:2.2, ashPierce:false }
+];
+let difficulty = 0;
+function diffCfg(){ return DIFFICULTIES[Math.max(0, Math.min(DIFFICULTIES.length - 1, difficulty))]; }
+/* 主界面五档选择：点按钮切难度；syncDifficultyUI 同步高亮（读档回填用） */
+function selectDifficulty(i){
+  difficulty = Math.max(0, Math.min(DIFFICULTIES.length - 1, Math.floor(i || 0)));
+  syncDifficultyUI();
+}
+function syncDifficultyUI(){
+  const btns = document.querySelectorAll('#difficultyRow .diff-btn');
+  btns.forEach(function(b){
+    b.classList.toggle('active', parseInt(b.getAttribute('data-d'), 10) === difficulty);
+  });
+}
 let godAvailable = false, hasGod = false, hasForce = false, hasZero = false;
 let hasSunCreate = false, hasGold = false;
 let shopBuffs = { pierce:0, crit:0, thorn:0, charge:0, hpUp:0, economy:0, iceBreak:0, explosive:0, gene:0, scythe:0, charmMastery:0, heavyHit:0 };
@@ -692,10 +756,10 @@ function showRoleSelect(isTraining){
   document.getElementById('sideSelect').style.display = 'none';
   document.getElementById('roleSelect').style.display = 'flex';
   document.getElementById('roleTitle').textContent = trainingMode ? '训练模式' : '植物方';
-  const hard = document.getElementById('hardModeCheckbox').checked;
+  const dc = diffCfg();
   document.getElementById('roleDesc').textContent = trainingMode
     ? '打木桩测原始 DPS：不选词条、不存档，最多 3 个植物'
-    : (hard ? '困难模式最多选择 3 个植物' : '最多选择 2 个植物');
+    : ('难度【' + dc.name + '】最多选择 ' + dc.maxPlants + ' 个植物');
   document.getElementById('startBtn').style.display = 'none';
   selectedRoles = [];
   const search = document.getElementById('roleSearch');
@@ -720,7 +784,7 @@ function renderRoleChoices(keyword){
 }
 /* ==================== 选人流程（续） ==================== */
 function toggleRole(k, d){
-  const max = trainingMode ? 3 : (document.getElementById('hardModeCheckbox').checked ? 3 : 2);
+  const max = trainingMode ? 3 : diffCfg().maxPlants;
   const t = PLANT_TEMPLATES[k];
   if (selectedRoles.indexOf(k) >= 0){
     openConfirm('确定移除【' + t.name + '】？', function(){
@@ -775,8 +839,8 @@ function forceExitToMenu(){
 function restartToMenu(){ askExit(); }
 
 /* 重置一局的全部状态（开局 / 导入存档 / 训练模式共用） */
-function resetRunState(roles, hard){
-  isHardMode = !!hard;
+function resetRunState(roles, diff){
+  difficulty = Math.max(0, Math.min(DIFFICULTIES.length - 1, Math.floor(diff || 0)));
   selectedRoles = roles.slice();
   round = 1;
   score = 2000;
@@ -815,7 +879,7 @@ function resetRunState(roles, hard){
 }
 
 function startGame(roles){
-  resetRunState(roles, document.getElementById('hardModeCheckbox').checked);
+  resetRunState(roles, difficulty);
   trainingMode = false;
   document.getElementById('trainHud').style.display = 'none';
 document.getElementById('startScreen').style.display = 'none';
@@ -831,7 +895,7 @@ const TRAIN_HP = 1e9;        /* 木桩 10 亿血 */
 const TRAIN_REGEN = 1e8;     /* 每秒回 1 亿 */
 
 function startTraining(roles){
-  resetRunState(roles, false);   /* 训练模式不吃任何词条，强化全 0 */
+  resetRunState(roles, 0);   /* 训练模式不吃任何词条，强化全 0，按普通难度 */
   trainingMode = true;
   document.getElementById('startScreen').style.display = 'none';
   initTraining();
@@ -908,7 +972,7 @@ function buildSaveState(){
     r: round,
     sc: score,
     su: Math.floor(sun),
-    hd: isHardMode ? 1 : 0,
+    hd: difficulty,
     ro: selectedRoles.slice(),
     bf: buffs,
     sb: shopBuffs,
@@ -947,7 +1011,7 @@ function migrateSave(st, ver){
     r: Math.max(1, Math.floor(num(st.r, 1))),
     sc: Math.max(0, Math.floor(num(st.sc, 2000))),
     su: Math.max(0, Math.floor(num(st.su, 2000))),
-    hd: st.hd ? 1 : 0,
+    hd: Math.max(0, Math.min(DIFFICULTIES.length - 1, Math.floor(num(st.hd, 0)))),
     ro: Array.isArray(st.ro) ? st.ro.filter(function(k){ return !!PLANT_TEMPLATES[k]; }) : [],
     bf: (st.bf && typeof st.bf === 'object') ? st.bf : {},
     sb: (st.sb && typeof st.sb === 'object') ? st.sb : {},
@@ -968,7 +1032,7 @@ function applySaveState(st){
     forceExitToMenu();
     return;
   }
-  resetRunState(st.ro, !!st.hd);
+  resetRunState(st.ro, st.hd);
   round = Math.max(1, st.r);
   score = st.sc;
   sun = st.su;
@@ -1012,7 +1076,7 @@ function applySaveState(st){
   sunOrbLife = Math.max(0, st.ob[0] || 0);
   moonOrbLife = Math.max(0, st.ob[1] || 0);
 
-  document.getElementById('hardModeCheckbox').checked = isHardMode;
+  syncDifficultyUI();
   document.getElementById('startScreen').style.display = 'none';
   document.getElementById('trainHud').style.display = 'none';
   trainingMode = false;
@@ -1110,8 +1174,11 @@ function advanceRound(){
   });
   pendingBuffs = [];
 
-  /* 回合结算：经济核心翻倍 + 积分暴涨加成 */
-  const baseReward = isHardMode ? 2500 : 1000;
+  /* 回合结算：经济核心翻倍 + 积分暴涨加成；进化 ×1.5、诅咒 ×2 */
+  const dc = diffCfg();
+  let baseReward = dc.reward;
+  if (difficulty === 3) baseReward = Math.round(baseReward * 1.5);
+  else if (difficulty === 4) baseReward = baseReward * 2;
   let reward = baseReward;
   if (boughtOnce.economy) reward *= 2;
   if (scoreBoost > 0) reward += Math.max(100, Math.round(baseReward * scoreBoost));
@@ -1231,14 +1298,20 @@ speedMult: sM,
 /* ==================== 僵尸对象 ==================== */
 function makeZombieObj(key, x, y){
   const t = ZOMBIE_TEMPLATES[key];
-  const grow = isHardMode ? (1 + 1.5 * (round - 1)) : (1 + 0.2 * (round - 1));
-  const totalHp = Math.round(t.hp * grow);
+  const dc = diffCfg();
+  /* 血量线性成长：总血 = 基础 ×(1+hpGrow×(回合-1)) */
+  const grow = 1 + dc.hpGrow * (round - 1);
+  /* 方案A 开局一次性底子加成：spawn 时乘一次，不复利 */
+  const baseHp = dc.baseHp;
+  const totalHp = Math.round(t.hp * grow * baseHp);
   const layers = [];
   if (t.layers){
     t.layers.forEach(function(l){
-layers.push({ name: l[0], color: l[1], hp: Math.round(l[2] * grow), max: Math.round(l[2] * grow) });
+layers.push({ name: l[0], color: l[1], hp: Math.round(l[2] * grow * baseHp), max: Math.round(l[2] * grow * baseHp) });
     });
   }
+  /* 啃咬线性成长：啃咬 = 基础 ×(1+biteGrow×(回合-1))，再吃底子伤害倍率 */
+  const biteDmg = Math.round((t.biteDmg || 0) * (1 + dc.biteGrow * (round - 1)) * dc.baseDmg);
 
   const z = {
     key: key,
@@ -1253,10 +1326,10 @@ layers.push({ name: l[0], color: l[1], hp: Math.round(l[2] * grow), max: Math.ro
     layers: layers,
     dead: false,
     biting: false,
-    biteDmg: t.biteDmg,
+    biteDmg: biteDmg,
     isCharmed: !!t.isCharmed,
     speedMult: t.speedMult || 1,
-    vx: -(ZOMBIE_SPEED * (t.speedMult || 1)),
+    vx: -(ZOMBIE_SPEED * (t.speedMult || 1) * dc.baseSpd),
     vy: 0,
     slowMult: 1,
 
@@ -1455,8 +1528,8 @@ function applyAuras(){
   const generalAlive = zombies.some(function(z){ return z.key === 'black_general' && !z.dead; });
   const obsAlive = zombies.some(function(z){ return z.obsidianLeader && !z.dead; });
   const generalArmor = 400 * (zombieBuffs.ghostBanner ? 2 : 1);
-  /* 难度护甲：困难每回合 +50、简单每回合 +5，随回合数实时叠加 */
-  const diffArmor = (isHardMode ? 50 : 5) * round;
+  /* 难度护甲：五档每回合 5/10/20/50/100，随回合数实时叠加 */
+  const diffArmor = diffCfg().armor * round;
   for (let i = 0; i < zombies.length; i++){
     const z = zombies[i];
     /* 注意：此处不再无条件 z.leaderArmor=0，否则受击扣甲每帧被刷回、血条永远满值。
@@ -1546,8 +1619,8 @@ const isAsh = !!opt.ash;
 
   if (!isTrue){
     let left = dmg;
-    if (isAsh && !isHardMode){
-      /* 普通模式灰烬：无视护甲，直击本体 */
+    if (isAsh && diffCfg().ashPierce){
+      /* 普通/困难/炼狱：灰烬无视护甲，直击本体；进化/诅咒先扣防具 */
       left = 0;
     } else {
       /* 先扣壳层：蓝壳 → 铁桶 */
@@ -1566,7 +1639,7 @@ const isAsh = !!opt.ash;
       }
     }
     if (left > 0) z.hp -= Math.min(left, z.hp);
-    if (isAsh && !isHardMode) z.hp -= Math.min(dmg, z.hp);
+    if (isAsh && diffCfg().ashPierce) z.hp -= Math.min(dmg, z.hp);
   } else {
     z.hp -= Math.min(dmg, z.hp);
   }
@@ -1582,7 +1655,8 @@ const isAsh = !!opt.ash;
     totalDamage += dmg;
     statsDirty = true;
 }
-  if (settings.showDmgText){
+  if (settings.showDmgText && floatTextCount < 40){
+    floatTextCount++;
     effects.push({
       type: 'floatText',
       x: x + (Math.random() - 0.5) * 20,
@@ -2652,7 +2726,7 @@ if (z.bleedTick >= 500){
             vy: Math.sin(ang) * IRON_SPD,
             damage: ironDmg, dead: false, type: 'ironpea'
           });
-          effects.push({ type:'text', x:z.x, y:z.y-40, text:'铁豌豆', life:700, maxLife:700, color:'#b8bcc4' });
+          /* 删去每发开火的「铁豌豆」刷屏文字，只留子弹本体 */
         }
       }
     }
@@ -2705,7 +2779,7 @@ if (z.bleedTick >= 500){
             vy: Math.sin(ang) * IRON_SPD,
             damage: Math.min(4000, 80 * rallyBase * dmgMult), dead: false, type: 'ironpea'
           });
-          effects.push({ type:'text', x:z.x, y:z.y-40, text:'铁豆', life:700, maxLife:700, color:'#b8bcc4' });
+          /* 删去每发开火的「铁豆」刷屏文字，只留子弹本体 */
           /* 整装待发：每次开火 2% 概率放大招散射；按当前攻速倍率（封顶 10 倍）锁定总颗数与单发伤害，以本次朝向为中心 ±20° */
           if (zombieBuffs.rally && (z.scatterLeft || 0) === 0 && Math.random() < 0.02){
             const lost = Math.min(1, 1 - z.hp / z.maxHp);
@@ -2914,6 +2988,7 @@ function checkCharmMerge(){
     /* 第二层：10 只特种魅惑僵尸 → 特种武装魅惑僵尸
        血量 = 10 只 maxHp 总和 ×500；伤害 = 单只特种 ×500 */
     const specials = zombies.filter(function(z){ return !z.dead && z.isSpecialCharm && !z.isArmedCharm; });
+    /* 不封顶：凑满 10 只特种即融武装，不检查场上已有几只 */
     if (specials.length >= 10){
       const group = specials.slice(0, 10);
       let sumMaxHp = 0;
@@ -2952,6 +3027,7 @@ function checkCharmMerge(){
     /* 第一层：50 只普通魅惑僵尸 → 特种魅惑僵尸
        血量 = 50 只 maxHp 总和 ×100；伤害 = 单只 ×100 */
     const normal = zombies.filter(function(z){ return !z.dead && z.isCharmed && !z.isSpecialCharm && !z.noMerge; });
+    /* 不封顶：凑满 50 只普通即融特种，不检查场上已有几只 */
     if (normal.length >= 50){
       const group = normal.slice(0, 50);
       let sumMaxHp = 0;
@@ -3240,6 +3316,14 @@ if (timerMoon >= 1000){
           b.pierceLeft--;            /* 用掉一次穿透，子弹不消失，继续往前飞 */
           continue;
         }
+        /* 卷涡弩炮：单发最多穿透 3 个僵尸，每次命中都结算伤害并继续飞，打满 3 次销毁 */
+        if (b.type === 'vortex' && b.pierceLeft > 0){
+          onBulletHit(b, z);
+          b.pierced.push(z);
+          b.pierceLeft--;
+          if (b.pierceLeft <= 0) b.dead = true;
+          continue;
+        }
         /* 普通命中：打伤害、子弹消失 */
         onBulletHit(b, z);
         b.dead = true;
@@ -3278,7 +3362,10 @@ if (timerMoon >= 1000){
     if (e.type === 'circle') e.r = e.maxR * (1 - e.life / e.maxLife);
     if (e.type === 'floatText') e.y += e.vy * dt;
   }
-  effects = effects.filter(function(e){ return e.life > 0; });
+  effects = effects.filter(function(e){
+    if (e.type === 'floatText' && e.life <= 0) floatTextCount = Math.max(0, floatTextCount - 1);
+    return e.life > 0;
+  });
 
   /* ---------- 清理 ---------- */
   for (let i = 0; i < plants.length; i++){
@@ -4182,7 +4269,7 @@ ctx.font = 'bold 12px sans-serif';
   const totalRed = obsAlive ? 0.9 : 0;
   /* 群体护甲：难度每回合叠加 + 将军光环 + 黑曜石巨人词条，实时变化 */
   const generalArmor = 400 * (zombieBuffs.ghostBanner ? 2 : 1);
-  const diffArmor = (isHardMode ? 50 : 5) * round;
+  const diffArmor = diffCfg().armor * round;
   const groupArmor = diffArmor + (generalAlive ? generalArmor : 0) + (zombieBuffs.obsidianArmor && obsAlive ? 1000 : 0);
   /* 右侧面板高度跟随文字：先量出文字底，再画框 */
   let zMeasure = zy + 42;
