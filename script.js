@@ -2848,9 +2848,10 @@ if (z.bleedTick >= 500){
         const contact = Math.hypot(tp.x - z.x, tp.y - z.y) < tp.r + z.r + 2;
         if (contact){
           if (tp.noCrush){
-            /* 防碾压植物：自身被击退 50px，顶回后继续撞 */
+            /* 防碾压植物：不被碾压，国王被顶回 50px 后继续顶撞；冲撞伤害照常结算（每秒 chargeDmg） */
             z.x -= Math.cos(ang) * 50;
             z.y -= Math.sin(ang) * 50;
+            applyDamageToPlant(tp, z.chargeDmg * dt / BITE_INTERVAL, false);
             effects.push({ type:'text', x:z.x, y:z.y-40, text:'顶回！', life:800, maxLife:800, color:'#ffd040' });
           } else {
             /* 不防碾压：直接碾压，冲撞伤害 2000 */
