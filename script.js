@@ -461,12 +461,18 @@ const CODEX = [
       ]},
       { name: '金鸡游艇国王（领袖）', desc: [
         '· 48000 血，外加一类游艇护甲 24000；冲撞伤害 2000，移速 5 倍，半径 35。',
-        '· 在场给全场僵尸 +20% 移速；撞到防碾压植物被击退 50px、顶回后继续撞，撞到不防碾压植物直接碾压。',
+        '· 每登场一次（含出逃重生归来）本场永久给全场僵尸 +20% 基础移速，加法叠加、无上限、不随国王死亡消失；撞到防碾压植物被击退 50px、顶回后继续撞，撞到不防碾压植物直接碾压。',
         '· 免疫击退，其余异常全免疫；被击败时原地生成究极小鬼国王。'
       ]},
       { name: '究极小鬼国王（领袖）', desc: [
         '· 32000 血 / 逃跑移速＝普通僵尸（1 倍，不再 2 倍）/ 半径 25；只逃跑、不攻击不魅惑，向屏幕下方外逃。',
-        '· 逃出场外直接抹除，不再在生成点重生；天生 10% 概率闪避本次攻击只受 1 血。'
+        '· 免疫击退，不会被击退；逃出场外后在僵尸生成点重新生成一只满血金鸡游艇国王；天生 10% 概率闪避本次攻击只受 1 血。'
+      ]},
+      { name: '舞王巡演车（领袖）', desc: [
+        '· 64000 血，外加异类防具 32000；碾压伤害 5000，移速 60 像素/秒（吃速度倍率），半径 1.5 倍。',
+        '· 在场光环：全屏所有僵尸免疫寒冷和冻结，并额外获得 20% 减伤；自身僵尸词条「合金舞台」：自带 60% 减伤。',
+        '· 黑曜石巨人场地内：合金舞台 60%÷10=6%、光环 20%÷10=2%，与黑曜石巨人 90% 自然叠加；僵尸方所有减伤来源合计封顶 99%。',
+        '· 免疫魅惑、吞噬、灰烬斩杀、击退、黄油定身、寒冷、红温、蒜毒；遇防碾压植物被顶回 50px，不硬碾。本版本暂不召唤伴舞。'
       ]},
       { name: '僵尸词条·闪避', desc: [
         '· 10% 概率闪避本次攻击只掉 1 血，闪避时回复 1000 血；选择该词条后闪避率升到 15%。'
@@ -599,17 +605,18 @@ const CHANGELOG = {
   items: [
     ['A. 老植物单发伤害上调', '超级机枪射手单发 80→800、魅惑机枪单发 80→800、寒冰机枪单发 80→320、毒机枪单发 120→720；开火间隔与弹数一律不变。'],
     ['B. 机枪黑橄榄将军伤害封顶', '铁豆每 0.5 秒射 80 铁豆、每掉 10% 血伤害 ×5 攻速 ×2 乘算的机制保留；单发伤害封顶为基础 80 的 50 倍（4000），删除「伤害无上限」说法，攻速仍封顶 ×20；移速 ×2.5、啃食 350/秒、七项免疫、固定召 2 只独立副将均不变。'],
-    ['C. 新增三只僵尸', '小鬼僵尸：240 血 / 啃 50 / 移速 1.5 倍 / 半径 10，由白眼、黄眼巨人半血投掷出场；金鸡游艇国王（领袖）：48000 血 + 游艇护甲 24000，冲撞 2000、移速 5 倍，在场全场僵尸 +20% 移速，撞防碾压植物被击退 50px 顶回再撞、撞非防碾压直接碾压，免疫击退其余全免疫，被击败原地生成究极小鬼国王；究极小鬼国王（领袖）：32000 血 / 逃跑移速同普通僵尸 1 倍，只向屏幕下方外逃不攻击不魅惑，逃出场外直接抹除不再重生，天生 10% 闪避只受 1 血。'],
+    ['C. 新增三只僵尸', '小鬼僵尸：240 血 / 啃 50 / 移速 1.5 倍 / 半径 10，由白眼、黄眼巨人半血投掷出场；金鸡游艇国王（领袖）：48000 血 + 游艇护甲 24000，冲撞 2000、移速 5 倍，每登场一次（含出逃重生归来）本场永久给全场僵尸基础移速 +20%（加法叠加、无上限、不随国王死亡消失），撞防碾压植物被击退 50px 顶回再撞、撞非防碾压直接碾压，免疫击退其余全免疫，被击败原地生成究极小鬼国王；究极小鬼国王（领袖）：32000 血 / 逃跑移速同普通僵尸 1 倍，只向屏幕下方外逃不攻击不魅惑，免疫击退，逃出场外在生成点重生满血金鸡游艇国王，天生 10% 闪避只受 1 血。'],
     ['D. 新增僵尸词条', '闪避：10% 闪避只掉 1 血、闪避回 1000 血，选中后闪避率升到 15%；整装待发：僵尸方铁豆基础伤害 ×5，机枪黑橄榄将军出场额外召 5 只机枪黑橄榄副将（不计出怪上限），将军每次攻击 2% 概率放大招向外散射 150 颗额外子弹，单次锁定放完才能再触发，子弹数量与伤害只吃自身攻速倍率（封顶 10 倍）。'],
     ['E. 出怪上限改为波次公式', '删除「同种僵尸最多 4 只」的重抽；50 波前最多 min(10, 3 + 回合数/2)，50 波后向 20 封顶 min(20, 回合数×0.4 + 10)，总数硬上限 20 只保留。'],
-    ['F. 固定领袖与领袖池', '第 10 回合起逢 10 倍数回合固定出领袖：基础 1 只、每多 10 回合上限 +1、封顶 3 只，从领袖池（黑曜石领袖 / 机枪黑橄榄将军 / 金鸡游艇国王）随机；50 波后 2% 概率随机 1~2 只的逻辑原样保留。'],
+    ['F. 固定领袖与领袖池', '第 10 回合起逢 10 倍数回合固定出领袖：基础 1 只、每多 10 回合上限 +1、封顶 3 只，从领袖池（黑曜石领袖 / 机枪黑橄榄将军 / 金鸡游艇国王 / 舞王巡演车）随机；50 波后 2% 概率随机 1~2 只的逻辑原样保留。'],
+    ['N. 新增领袖·舞王巡演车', '64000 血 + 异类防具 32000，碾压伤害 5000、移速 60 像素/秒（吃速度倍率），遇防碾压植物被顶回 50px 不硬碾。在场光环：全屏僵尸免疫寒冷冻结并额外 +20% 减伤；自身词条「合金舞台」自带 60% 减伤。黑曜石巨人场地内合金舞台 60%÷10=6%、光环 20%÷10=2%，与巨人 90% 叠加；僵尸方所有减伤来源合计封顶 99%。免疫魅惑/吞噬/灰烬斩杀/击退/黄油定身/寒冷/红温/蒜毒；本版本暂不召唤伴舞。'],
     ['G. 方向规则', '所有投掷单位一律朝植物方投出；曜辰坚果金蛋开洞把黑洞放在其正前方、朝僵尸一侧。'],
     ['H. 曜辰坚果金蛋修订', '旧濒死回溯（回半血 +1 倍盾）替换为护盾减少一半时触发：回滚到最近 4 秒前的血量 + 护盾快照，触发后进 10 秒冷却（持续记录 4 秒滚动历史）；护盾叠加显示在血条上；开洞瞬间获得 16000 护盾；黑洞可吸收僵尸方子弹；黑洞伤害/效果吃召唤植物力量加成 powerMult；明确不做黑洞爆炸回血与超额衰减。'],
     ['I. 玄钢地刺受击规则', '玄钢地刺只被砸击型（巨人这类）打到，普通啃咬与子弹打不到；限伤改为 50。'],
     ['J. 新增前排植物', '堡垒坚果：64000 血、无限伤、纯肉盾无机制；黑曜石堡垒坚果：96000 血、限伤 800，每 15 秒回最大血量 10% + 2500，受击记录敌方原始伤害（过限伤/减伤前），下次受击先反弹记录值再记新值，无词条时记录值÷场上僵尸总数平分全屏，吃红温全局加伤，非真实伤害、过敌方减伤。'],
     ['K. 新增植物词条', '冰萃火炼（25000）：黑曜石坚果、玄钢坚果、玄钢地刺、黑曜石堡垒坚果受到的伤害全部 ÷2；连锁玄营（25000）：黑曜石堡垒坚果反伤不再平均分摊，每个僵尸都吃完整记录值，先叠红温等全局加伤、最后 ×2，非真实伤害、过敌方减伤。'],
     ['L. 图鉴与公告补全', 'CODEX 图鉴补全新僵尸、两位新领袖、闪避/整装待发词条、两株前排植物、冰萃火炼/连锁玄营词条与全部规则说明；本公告即为本版 A–M 改动总览。'],
-    ['M. 平衡与体验修订', '难度开局底子：普通/困难 移速×1.1、伤害×1.2、血量×1.2；炼狱/进化 ×1.3/×1.4/×1.6；诅咒 ×1.5/×1.8/×2.0（移速+50%、伤害+80%、血量+100%）。大哥荣耀改为大招概率 +23%、不再乘 3，伤害仍 ×3。铁豆击退距离 20px→10px。究极小鬼国王逃跑移速改为普通僵尸 1 倍，逃出场外直接抹除，不再在生成点重生金鸡游艇国王。超级魅惑菇召唤间隔改吃速度词条与基因攻速，最快 2 秒一波。魅惑僵尸不再享受敌方群体减伤与护甲加成。黑将军标为免疫击退。设置改为全屏独立页、打开即暂停。黑曜石堡垒坚果面板显示当前记录值。第 200 回合后回合积分不再增加。']
+    ['M. 平衡与体验修订', '难度开局底子：普通/困难 移速×1.1、伤害×1.2、血量×1.2；炼狱/进化 ×1.3/×1.4/×1.6；诅咒 ×1.5/×1.8/×2.0（移速+50%、伤害+80%、血量+100%）。大哥荣耀改为大招概率 +23%、不再乘 3，伤害仍 ×3。铁豆击退距离 20px→10px。究极小鬼国王逃跑移速改为普通僵尸 1 倍，免疫击退，逃出场外在生成点重生满血金鸡游艇国王。超级魅惑菇召唤间隔改吃速度词条与基因攻速，最快 2 秒一波。魅惑僵尸不再享受敌方群体减伤与护甲加成。黑将军标为免疫击退。设置改为全屏独立页、打开即暂停。黑曜石堡垒坚果面板显示当前记录值。第 200 回合后回合积分不再增加。']
   ]
 };
 
@@ -697,7 +704,8 @@ giant_red:      { name:'红眼巨人', color:'#a02020', glow:'#ff6060', hp:60000
   charmed:        { name:'魅惑僵尸', color:'#d050a0', glow:'#ff90d0', hp:240, biteDmg:50, isCharmed:true, r:5, layers:[] },
   imp:            { name:'小鬼僵尸', color:'#c88a5a', glow:'#ffb080', hp:240, biteDmg:50, speedMult:1.5, r:10, layers:[] },
   imp_king:       { name:'金鸡游艇国王', color:'#e8b400', glow:'#fff060', hp:48000, biteDmg:2000, speedMult:5, r:35, leader:true, impKing:true, chargeDmg:2000, immuneKnockback:true, immuneButter:true, immuneStun:true, immuneCold:true, immuneCharm:true, immuneDevour:true, layers:[['游艇护甲','#ffd040',24000]] },
-  imp_king_escape:{ name:'究极小鬼国王', color:'#b06020', glow:'#ff9040', hp:32000, biteDmg:0, speedMult:1, r:25, leader:true, impKingEscape:true, immuneKnockback:true, immuneButter:true, immuneStun:true, immuneCold:true, immuneCharm:true, immuneDevour:true, layers:[] }
+  imp_king_escape:{ name:'究极小鬼国王', color:'#b06020', glow:'#ff9040', hp:32000, biteDmg:0, speedMult:1, r:25, leader:true, impKingEscape:true, immuneKnockback:true, immuneButter:true, immuneStun:true, immuneCold:true, immuneCharm:true, immuneDevour:true, layers:[] },
+  stage_car:      { name:'舞王巡演车', color:'#eef2f5', glow:'#ffd76a', hp:64000, biteDmg:0, crushDmg:5000, speedMult:1.2, r:ZOMBIE_R*1.5, leader:true, stageCar:true, immuneKnockback:true, immuneButter:true, immuneStun:true, immuneCold:true, immuneCharm:true, immuneDevour:true, immuneBlaze:true, immunePoison:true, layers:[['异类防具','#d8dee6',32000]] }
 };
 
 /* ==================== 全局状态 ==================== */
@@ -768,6 +776,8 @@ let spBuffs = {
 /* 僵尸词条（9 的倍数回合选择，整局有效） */
 let zombieBuffs = { ghostBanner:false, obsidianArmor:false, dodge:false, rally:false };
 let zombieBuffPickedThisRound = false;
+/* 金鸡游艇国王永久加速层数：每登场一次（含出逃重生归来）本场 +20% 基础移速，加法叠加、无上限、不随国王死亡消失 */
+let impKingBoostStacks = 0;
 
 /* 太阳 / 月亮：全场共享，各最多 1 个 */
 let sunOrbLife = 0;
@@ -903,6 +913,7 @@ function resetRunState(roles, diff){
   };
   zombieBuffs = { ghostBanner:false, obsidianArmor:false, dodge:false, rally:false };
   zombieBuffPickedThisRound = false;
+  impKingBoostStacks = 0;
   spirals = [];
   sunOrbLife = 0;
   moonOrbLife = 0;
@@ -1409,7 +1420,9 @@ layers.push({ name: l[0], color: l[1], hp: Math.round(l[2] * grow * baseHp), max
     ironLeader: !!t.ironLeader,
     impKing: !!t.impKing,
     impKingEscape: !!t.impKingEscape,
+    stageCar: !!t.stageCar,
     chargeDmg: t.chargeDmg || 0,
+    crushDmg: t.crushDmg || 0,
     scatterLeft: 0,
     scatterTimer: 0,
     immuneKnockback: !!t.immuneKnockback,
@@ -1418,6 +1431,8 @@ layers.push({ name: l[0], color: l[1], hp: Math.round(l[2] * grow * baseHp), max
     immuneCold: !!t.immuneCold,
     immuneCharm: !!t.immuneCharm,
     immuneDevour: !!t.immuneDevour,
+    immuneBlaze: !!t.immuneBlaze,
+    immunePoison: !!t.immunePoison,
     noMerge: !!t.noMerge,
     eliteRegenTimer: 3000,
     gunTimer: t.ironLeader ? 500 : 100,
@@ -1456,6 +1471,9 @@ function initRound(){
     plants.push(p);
     damageStats[p.name] = 0;
 
+    /* 魅惑僵尸（普通/特种/武装）造成的总伤害单开一个统计条目 */
+    damageStats['魅惑僵尸'] = 0;
+
     /* 太阳神 / 月亮神：开局即有一个召唤物（全场共享） */
     if (p.isSunGod)  sunOrbLife  = 15000;
     if (p.isMoonGod) moonOrbLife = 15000;
@@ -1488,7 +1506,7 @@ function initRound(){
     ? Math.min(10, Math.max(3, 3 + Math.floor(round / 2)))
     : Math.min(20, Math.floor(round * 0.4) + 10);
   let pool = Object.keys(ZOMBIE_TEMPLATES).filter(function(k){
-    return k !== 'charmed' && k !== 'black_general' && k !== 'obsidian_leader' && k !== 'olive_gunner_lt' && k !== 'olive_elite' && k !== 'iron_leader' && k !== 'imp_king' && k !== 'imp_king_escape';
+    return k !== 'charmed' && k !== 'black_general' && k !== 'obsidian_leader' && k !== 'olive_gunner_lt' && k !== 'olive_elite' && k !== 'iron_leader' && k !== 'imp_king' && k !== 'imp_king_escape' && k !== 'stage_car';
   });
   if (round < 3){
     pool = pool.filter(function(k){ return k.indexOf('giant') !== 0; });
@@ -1527,11 +1545,13 @@ function initRound(){
   /* 领袖固定出场：第 10 回合起逢 10 倍数回合固定出，基础 1 只，每多 10 回合上限 +1，封顶 3 只，
      从领袖池（黑曜石巨人 / 机枪黑橄榄将军 / 金鸡游艇国王）随机抽；50 回合后概率随机那套原样保留、与固定套并行。
      黑将军照旧只在 10 倍数回合额外出场、不占名额。 */
-  const LEADER_POOL = ['obsidian_leader', 'iron_leader', 'imp_king'];
+  const LEADER_POOL = ['obsidian_leader', 'iron_leader', 'imp_king', 'stage_car'];
   const spawnLeader = function(lk){
     const slot = Math.min(72, (a.w - 120) / Math.max(1, 3));
     const py = a.y + a.h - 40 - ZOMBIE_R * 1.5;
     const nz = makeZombieObj(lk, a.x + a.w - 110 - zombies.length * slot, py);
+    /* 金鸡游艇国王：每次登场本场永久 +20% 基础移速（加法叠加） */
+    if (lk === 'imp_king') impKingBoostStacks++;
     /* 机枪黑橄榄将军被动：在场固定召唤 2 只机枪黑橄榄副将（独立、不同生共死） */
     if (lk === 'iron_leader'){
       for (let k = 0; k < 2; k++){
@@ -1565,6 +1585,7 @@ function initRound(){
 function applyAuras(){
   const generalAlive = zombies.some(function(z){ return z.key === 'black_general' && !z.dead; });
   const obsAlive = zombies.some(function(z){ return z.obsidianLeader && !z.dead; });
+  const stageCarAlive = zombies.some(function(z){ return z.stageCar && !z.dead; });
   const generalArmor = 400 * (zombieBuffs.ghostBanner ? 2 : 1);
   /* 难度护甲：五档每回合 5/10/20/50/100，随回合数实时叠加 */
   const diffArmor = diffCfg().armor * round;
@@ -1580,18 +1601,16 @@ function applyAuras(){
     }
     /* 注意：此处不再无条件 z.leaderArmor=0，否则受击扣甲每帧被刷回、血条永远满值。
        剩余护甲只在下方按 armorInitialized 补满或收敛。 */
-    /* 红眼巨人 10% 减伤只作用于自身，不并入群体 */
-    if (z.giant === 'red'){
-      z.dmgReduction = 0.10;
-    } else if (z.obsidianLeader){
-      /* 黑曜石领袖保留自身自带 90% 减伤 */
-      z.dmgReduction = 0.9;
-    } else if (!z.leader && obsAlive){
-      /* 黑曜石巨人在场：全场普通僵尸 90% 减伤；黑将军不吃群体减伤 */
-      z.dmgReduction = 0.9;
-    } else {
-      z.dmgReduction = 0;
-    }
+    /* 减伤改为累加模型，所有来源合计后封顶 99%：
+       红眼巨人自身 10%；黑曜石巨人自身 90%、其在场给全场普通僵尸 90%；
+       舞王巡演车合金舞台自身 60%（黑曜石场地内 ÷10=6%）、其在场光环给全场普通僵尸 20%（黑曜石场地内 ÷10=2%）。 */
+    let dr = 0;
+    if (z.giant === 'red') dr += 0.10;
+    if (z.obsidianLeader) dr += 0.90;
+    if (!z.leader && obsAlive) dr += 0.90;
+    if (z.stageCar) dr += obsAlive ? 0.06 : 0.60;
+    if (!z.leader && stageCarAlive) dr += obsAlive ? 0.02 : 0.20;
+    z.dmgReduction = Math.min(0.99, dr);
     /* 群体护甲只加给普通僵尸，领袖（黑将军/黑曜石巨人）自身不吃 */
     let aura = 0;
     if (!z.leader && !z.obsidianLeader){
@@ -1690,7 +1709,7 @@ const isAsh = !!opt.ash;
     z.hp -= Math.min(dmg, z.hp);
   }
 
-  /* 死神之镰：本体血量低于 10% 直接斩杀（黑将军免疫） */
+  /* 死神之镰：本体血量低于 10% 直接斩杀（所有领袖免疫，含舞王巡演车） */
   if (boughtOnce.scythe && !z.leader && z.hp > 0 && z.hp <= z.maxHp * 0.1){
     z.hp = 0;
     effects.push({ type:'text', x:z.x, y:z.y-40, text:'斩杀！', life:1000, maxLife:1000, color:'#ff00ff' });
@@ -2144,8 +2163,11 @@ else if (r < 0.5){ bt = 'ult_charm'; dmg = 30; }
   }
 }
 /* ==================== 冰冻（修复版） ==================== */
+/* 舞王巡演车在场光环：全屏所有僵尸免疫寒冷和冻结 */
+function stageCarAura(){ return zombies.some(function(o){ return o.stageCar && !o.dead; }); }
+
 function applyFreeze(z){
-  if (z.immuneCold) return;          /* 免疫寒冷（冰冻）者不被冻结 */
+  if (z.immuneCold || stageCarAura()) return;          /* 免疫寒冷（冰冻）者不被冻结 */
   z.freezeTimer = shopBuffs.iceBreak >= 1 ? 6000 : 4000;
   z.freezeVal = 0;
   z.freezeCount = (z.freezeCount || 0) + 1;
@@ -2164,7 +2186,7 @@ effects.push({ type:'circle', x:z.x, y:z.y, r:0, maxR:100, life:500, maxLife:500
 }
 
 function addFreezeValue(z, amount){
-  if (z.immuneCold) return;          /* 免疫寒冷（冰冻）者不叠值 */
+  if (z.immuneCold || stageCarAura()) return;          /* 免疫寒冷（冰冻）者不叠值 */
   if (z.freezeTimer > 0) return;      /* 冻结中不叠值 */
   const res = z.leader ? 0.5 : 1;     /* 黑将军减速抗性 50% */
   z.freezeVal += amount * res;
@@ -2237,7 +2259,7 @@ function onBulletHit(b, z){
 
     if (z.blazeTimer > 0){ z.blazeTimer = 0; z.blazeNotified = false; }
     if (z.fireTimer > 0) z.fireTimer = 0;
-    if (!z.immuneCold){
+    if (!z.immuneCold && !stageCarAura()){
       addFreezeValue(z, 20);
       z.slowTimer = 5000;
       if (!z.slowNotified){
@@ -2254,7 +2276,7 @@ function onBulletHit(b, z){
   }
 
   /* ---- 赤焰：红温 ---- */
-  if (b.type === 'blaze'){
+  if (b.type === 'blaze' && !z.immuneBlaze){
     z.blazeTimer = 9999999;
     if (!z.blazeNotified){
       z.blazeNotified = true;
@@ -2293,7 +2315,7 @@ function onBulletHit(b, z){
   }
 
   /* ---- 毒系：叠蒜毒 + 生瘴 ---- */
-  if (b.type === 'poison'){
+  if (b.type === 'poison' && !z.immunePoison){
     z.poisonStack = (z.poisonStack || 0) + 1;
     spawnPoisonCloud(z, b.sourceName);
   }
@@ -2368,7 +2390,7 @@ function onBulletHit(b, z){
       z.x += kbx / kbl * 10;
       z.y += kby / kbl * 10;
       effects.push({ type:'text', x:z.x, y:z.y - 40, text:'击退！', life:1000, maxLife:1000, color:'#d8dde4' });
-      /* 出屏抹除；究极小鬼国王已免疫击退、不会进入此分支，外逃出屏由自身逻辑抹除 */
+      /* 出屏抹除；究极小鬼国王已免疫击退、不会进入此分支，外逃出屏由自身逻辑重生金鸡游艇国王 */
       const ka = arena();
       const out = z.x - z.r < ka.x || z.x + z.r > ka.x + ka.w || z.y - z.r < ka.y || z.y + z.r > ka.y + ka.h;
       if (out) z.dead = true;
@@ -2908,15 +2930,56 @@ if (z.bleedTick >= 500){
       continue;
     }
 
-    /* ---- 究极小鬼国王：只向屏幕下方外逃，不攻击不魅惑；逃出场外直接抹除，
-       不再在生成点重生满血金鸡游艇国王 ---- */
+    /* ---- 舞王巡演车：移动碾压，接触植物造成 5000 碾压伤害；遇防碾压植物(noCrush)后退 50px 顶回，不硬碾 ---- */
+    if (z.stageCar){
+      let tp = null, nd = Infinity;
+      for (let pi = 0; pi < plants.length; pi++){
+        const p = plants[pi];
+        if (p.hp <= 0) continue;
+        const d = Math.hypot(p.x - z.x, p.y - z.y);
+        if (d < nd){ nd = d; tp = p; }
+      }
+      if (tp){
+        const ang = Math.atan2(tp.y - z.y, tp.x - z.x);
+        let spd = ZOMBIE_SPEED * z.speedMult;
+        if (z.slowTimer > 0) spd *= 0.75;
+        spd *= (z.slowMult || 1);
+        if (impKingBoostStacks > 0) spd *= (1 + 0.2 * impKingBoostStacks);
+        z.vx = Math.cos(ang) * spd;
+        z.vy = Math.sin(ang) * spd;
+        z.x += z.vx * dt;
+        z.y += z.vy * dt;
+        const contact = Math.hypot(tp.x - z.x, tp.y - z.y) < tp.r + z.r + 2;
+        if (contact){
+          if (tp.noCrush){
+            /* 防碾压植物：不被碾压，巡演车被顶回 50px 后继续顶，不造成伤害 */
+            z.x -= Math.cos(ang) * 50;
+            z.y -= Math.sin(ang) * 50;
+            effects.push({ type:'text', x:z.x, y:z.y-40, text:'顶回！', life:800, maxLife:800, color:'#ffd76a' });
+          } else {
+            /* 不防碾压：碾压伤害 5000 */
+            applyDamageToPlant(tp, z.crushDmg * dt / BITE_INTERVAL, false);
+          }
+        }
+      }
+      continue;
+    }
+
+    /* ---- 究极小鬼国王：只向屏幕下方外逃，不攻击不魅惑；免疫击退不会被击退，
+       逃出场外后在僵尸生成点重新生成一只满血金鸡游艇国王 ---- */
     if (z.impKingEscape){
       z.vx = 0;
       z.vy = ZOMBIE_SPEED;   /* 逃跑速度＝普通僵尸（高坚果僵尸）1 倍移速，原来的 2 倍已取消 */
       z.x += z.vx * dt;
       z.y += z.vy * dt;
       const out = z.x - z.r < a.x || z.x + z.r > a.x + a.w || z.y - z.r > a.y + a.h;
-      if (out) z.dead = true;   /* 逃出场外直接抹除，不再重生金鸡游艇国王 */
+      if (out){
+        z.dead = true;
+        const nk = makeZombieObj('imp_king', a.x + a.w - 110, a.y + a.h - 40 - ZOMBIE_R * 1.5);
+        impKingBoostStacks++; /* 出逃重生归来也算一次登场，永久再叠 +20% */
+        zombies.push(nk);
+        effects.push({ type:'text', x:a.x+a.w-110, y:a.y+a.h-80, text:'金鸡游艇国王归来！', life:1500, maxLife:1500, color:'#ffd040' });
+      }
       continue;
     }
 
@@ -3023,7 +3086,7 @@ convertPlantToZombie(target);
           if (!target.limitDmg) damageZombie(target, z.biteDmg * dt / BITE_INTERVAL * 3, target.x, target.y, '黑将军');
           else damageZombie(target, z.biteDmg * dt / BITE_INTERVAL, target.x, target.y, '黑将军');
         } else {
-          damageZombie(target, dmg, target.x, target.y, z.name);
+          damageZombie(target, dmg, target.x, target.y, z.isCharmed ? '魅惑僵尸' : z.name);
         }
       }
     }
@@ -3039,8 +3102,8 @@ convertPlantToZombie(target);
         let spd = ZOMBIE_SPEED * z.speedMult;
         if (z.slowTimer > 0) spd *= 0.75;
         spd *= (z.slowMult || 1);
-        /* 金鸡游艇国王在场：全场僵尸 +20% 移速 */
-        if (zombies.some(function(o){ return o.impKing && !o.dead; })) spd *= 1.2;
+        /* 金鸡游艇国王永久加速：每登场一次本场基础移速 +20%（加法叠加、无上限、不随死亡消失） */
+        if (impKingBoostStacks > 0) spd *= (1 + 0.2 * impKingBoostStacks);
         z.vx = Math.cos(ang) * spd;
         z.vy = Math.sin(ang) * spd;
 }
@@ -3185,13 +3248,13 @@ function applyDamageToPlant(p, dmg, isTrue, src){
         /* 连锁玄营：每个僵尸都吃完整记录值，先叠红温等全局加伤，最后×2；非真实伤害、过敌方减伤 */
         const full = p.recorded * 2;
         for (let i = 0; i < alive.length; i++){
-          damageZombie(alive[i], full, alive[i].x, alive[i].y, '黑曜石堡垒反弹');
+          damageZombie(alive[i], full, alive[i].x, alive[i].y, p.name);
         }
       } else {
         /* 无词条：记录值÷场上僵尸总数平分给全屏所有僵尸，吃红温全局加伤，非真实伤害、过敌方减伤 */
         const per = alive.length ? p.recorded / alive.length : 0;
         for (let i = 0; i < alive.length; i++){
-          damageZombie(alive[i], per, alive[i].x, alive[i].y, '黑曜石堡垒反弹');
+          damageZombie(alive[i], per, alive[i].x, alive[i].y, p.name);
         }
       }
       p.recorded = 0;
@@ -4337,9 +4400,11 @@ ctx.font = 'bold 12px sans-serif';
   const zw = panelW(), zx = W - PAD - 9 - zw, zy = PANEL_TOP;
   const visibleZ = zombies.filter(function(z){ return !z.dead && !z.isCharmed; });
   const obsAlive = zombies.some(function(z){ return z.obsidianLeader && !z.dead; });
+  const stageCarAlive = zombies.some(function(z){ return z.stageCar && !z.dead; });
   const generalAlive = zombies.some(function(z){ return z.leader && !z.dead; });
-  /* 红眼巨人 10% 减伤只作用于自身，不并入群体，面板不显示 */
-  const totalRed = obsAlive ? 0.9 : 0;
+  /* 红眼巨人 10% 减伤只作用于自身，不并入群体，面板不显示；
+     群体减伤＝黑曜石巨人 90% + 舞王光环（黑曜石场地内 2% / 否则 20%），合计封顶 99% */
+  const totalRed = Math.min(0.99, (obsAlive ? 0.9 : 0) + (stageCarAlive ? (obsAlive ? 0.02 : 0.2) : 0));
   /* 群体护甲：难度每回合叠加 + 将军光环 + 黑曜石巨人词条，实时变化 */
   const generalArmor = 400 * (zombieBuffs.ghostBanner ? 2 : 1);
   const diffArmor = diffCfg().armor * round;
