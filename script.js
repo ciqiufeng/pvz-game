@@ -360,8 +360,9 @@ const CODEX = [
         '· 面板：300 血 / 1 秒一发 / 单发 600；索敌半径 260，溅射半径 75，溅射同伤害并挂寒冷。',
         '· 直击冻结 2 秒；每次命中（含溅射）+30 冻结值，并挂 5 秒减速。',
         '· 冰系结算吃「绝对零度」：冻结中 ×4 → ×16；偶数次冰冻引爆半径 100 内 5000 × 力量真伤。',
-        '· 每 60 次攻击：全场 18000 灰烬伤害 + 全场冻结 3 秒，并获得 1 层极寒之力。',
-        '· 极寒之力：每层伤害 +6%（无上限）；前 200 层每层再 +2% 攻速、+3% 溅射范围；每 10 层溅射冻结值 +5。层数/加成显示在植物左侧。',
+        '· 每 60 次攻击：寒冰毁灭菇爆发——全场 18000 灰烬伤害 + 全场冻结 3 秒。',
+        '· 每 10 次攻击叠 1 层极寒之力（无上限）。',
+        '· 极寒之力：每层伤害 +8%；前 200 层每层再 +5% 攻速、+5% 溅射范围；每 10 层溅射冻结值 +5。层数/加成显示在左侧面板。',
         '· 死亡：全场冻结 3 秒 + 36000 灰烬伤害（吃力量与极寒加伤）。',
         '· 专属「悬冰百丈」（20000）：购买立即 +100 层极寒之力（起手多 100 层）。',
         '· 专属「冰封千里」（25000）：索敌半径 260 → 全屏。'
@@ -457,7 +458,7 @@ const CODEX = [
         '· 大弹从每第 16 发提前到每第 4 发；与枕戈待旦同时购买时，4 发一组 = 每组末发都是 5000 大弹。'
       ]},
       { name: '悬冰百丈　20000（冷寂寒冰菇）', desc: [
-        '· 购买瞬间极寒之力 +100 层：伤害 +600%，攻速 +200%，溅射范围 +300%（75→300px）。'
+        '· 购买瞬间极寒之力 +100 层：伤害 +800%，攻速 +500%，溅射范围 +500%（75→450px）。'
       ]},
       { name: '冰封千里　25000（冷寂寒冰菇）', desc: [
         '· 索敌半径 260px 改为全屏，能看到就冻到。'
@@ -666,7 +667,7 @@ const CHANGELOG = {
     ['L. 图鉴与公告补全', 'CODEX 图鉴补全新僵尸、两位新领袖、闪避/整装待发词条、两株前排植物、冰萃火炼/连锁玄营词条与全部规则说明；本公告即为本版 A–R 改动总览。'],
     ['M. 平衡与体验修订', '难度开局底子：普通/困难 移速×1.1、伤害×1.2、血量×1.2；炼狱/进化 ×1.3/×1.4/×1.6；诅咒 ×1.5/×1.8/×2.0（移速+50%、伤害+80%、血量+100%）。大哥荣耀改为大招概率 +23%、不再乘 3，伤害仍 ×3。铁豆击退距离 20px→10px。究极小鬼国王逃跑移速改为普通僵尸 2 倍，免疫击退，逃出场外在生成点重生满血金鸡游艇国王。超级魅惑菇召唤间隔改吃速度词条与基因攻速，最快 2 秒一波。魅惑僵尸不再享受敌方群体减伤与护甲加成。黑将军标为免疫击退。设置改为全屏独立页、打开即暂停。黑曜石堡垒坚果面板显示当前记录值。第 200 回合后回合积分不再增加。'],
     ['O. 新增融合究极植物·究极毁灭机枪射手', '300 血 / 2 秒一组 / 4 发 / 单发 800（毁灭机枪两倍）；每第 16 发换 5000 大毁灭菇子弹（毁灭机枪大弹两倍），溅射半径 100，打完休息 4 秒（战术充能 2 秒）。余烬弹：命中挂 3 秒余烬，寒冷目标本次 ×4/绝对零度 ×16 并追加冻结 1 秒，红温目标本次转等量红温爆炸（半径 100 不伤主目标），蒜毒目标追加 400×层数；对护甲伤害 ×1.5。词条枕戈待旦（10000）大弹后不休息、核能威慑（10000）每第 4 发即大弹。'],
-    ['P. 新增融合究极植物·冷寂寒冰菇', '300 血 / 1 秒一发 / 单发 600；索敌 260，溅射 75（同伤害+寒冷）；直击冻结 2 秒，每次命中 +30 冻结值并挂 5 秒减速；吃绝对零度（冻结中 ×16、偶数次冰冻引爆 5000 真伤）。每 60 次攻击：全场 18000 灰烬 + 冻结 3 秒并 +1 层极寒之力；极寒之力每层 +6% 伤害无上限、前 200 层每层 +2% 攻速 +3% 溅射范围、每 10 层溅射冻结值 +5；死亡全场冻结 3 秒 + 36000 灰烬；层数与加成显示在植物左侧。词条悬冰百丈（20000）起手 +100 层、冰封千里（25000）索敌全屏。'],
+    ['P. 新增融合究极植物·冷寂寒冰菇', '300 血 / 1 秒一发 / 单发 600；索敌 260，溅射 75（同伤害+寒冷）；直击冻结 2 秒，每次命中 +30 冻结值并挂 5 秒减速；吃绝对零度（冻结中 ×16、偶数次冰冻引爆 5000 真伤）。每 10 次攻击叠 1 层极寒之力（无上限）；每 60 次攻击触发寒冰毁灭菇爆发：全场 18000 灰烬 + 冻结 3 秒。极寒之力每层 +8% 伤害、前 200 层每层 +5% 攻速 +5% 溅射范围、每 10 层溅射冻结值 +5；死亡全场冻结 3 秒 + 36000 灰烬；层数与加成显示在左侧面板。词条悬冰百丈（20000）起手 +100 层、冰封千里（25000）索敌全屏。'],
     ['Q. 卷涡弩炮双专属词条', '狂澜万丈（30000）：命中螺旋 0.02→0.01 秒一跳、单跳 100→500；千涡穿阵（30000）：本体间隔 3→1.5 秒、每次出手 50% 二连发、穿透上限 3→无限。'],
     ['R. 僵尸数值修订', '舞王巡演车碾压伤害 5000→2000；究极小鬼国王逃跑移速 1→2 倍（图鉴与公告同步）。']
   ]
@@ -1095,7 +1096,8 @@ function buildSaveState(){
     bt: scoreBoost,
     ga: godAvailable ? 1 : 0,
     fl: [hasGod ? 1 : 0, hasForce ? 1 : 0, hasZero ? 1 : 0, hasSunCreate ? 1 : 0, hasGold ? 1 : 0],
-    ob: [Math.round(sunOrbLife), Math.round(moonOrbLife)]
+    ob: [Math.round(sunOrbLife), Math.round(moonOrbLife)],
+    av: avalancheStacks
   };
 }
 
@@ -1134,7 +1136,8 @@ function migrateSave(st, ver){
     bt: num(st.bt, 0),
     ga: st.ga ? 1 : 0,
     fl: Array.isArray(st.fl) ? st.fl : [0, 0, 0, 0, 0],
-    ob: Array.isArray(st.ob) ? st.ob : [0, 0]
+    ob: Array.isArray(st.ob) ? st.ob : [0, 0],
+    av: Math.max(0, Math.floor(num(st.av, 0)))
   };
   return out;
 }
@@ -1150,6 +1153,8 @@ function applySaveState(st){
   score = st.sc;
   sun = st.su;
   scoreBoost = st.bt;
+  /* 极寒之力层数随存档恢复（旧存档没有 av 字段时按 0 处理） */
+  avalancheStacks = Math.max(0, Math.floor(st.av || 0));
 
   /* 强化等级 */
   Object.keys(buffs).forEach(function(r){
@@ -2113,9 +2118,9 @@ for (let i = 0; i < zombies.length; i++){
       }
     }
 
-    /* ---------- 冷寂寒冰菇：1 秒一发，前 200 层每层 +2% 攻速 ---------- */
+    /* ---------- 冷寂寒冰菇：1 秒一发，前 200 层每层 +5% 攻速 ---------- */
     if (p.isAvalanche){
-      const spdMul = 1 + 0.02 * Math.min(avalancheStacks, 200);
+      const spdMul = 1 + 0.05 * Math.min(avalancheStacks, 200);
       const gap = Math.max(60, p.groupTime / spdMul);
       p.avalancheTimer = (p.avalancheTimer || 0) + dt;
       if (p.avalancheTimer >= gap){
@@ -2318,9 +2323,9 @@ else if (z.freezeVal >= t1) applyFreeze(z);
 }
 
 /* ==================== 冷寂寒冰菇 ==================== */
-/* 极寒之力：每层 +6% 伤害（无上限）；前 200 层每层 +2% 攻速、+3% 溅射范围；每 10 层溅射冻结值 +5 */
+/* 极寒之力：每层 +8% 伤害（无上限）；前 200 层每层 +5% 攻速、+5% 溅射范围；每 10 层溅射冻结值 +5 */
 function avalancheBonus(){
-  return 1 + 0.06 * avalancheStacks;
+  return 1 + 0.08 * avalancheStacks;
 }
 function avalancheHitOne(z, base, pm, forceFreezeMs, addValue){
   let d = base;
@@ -2348,7 +2353,7 @@ function avalancheStrike(p){
   p.avalancheHits = (p.avalancheHits || 0) + 1;
   const pm = p.powerMult || 1;
   const base = p.damage * avalancheBonus();
-  const splashR = 75 * (1 + 0.03 * Math.min(avalancheStacks, 200)) * (boughtOnce.explosive ? 1.5 : 1);
+  const splashR = 75 * (1 + 0.05 * Math.min(avalancheStacks, 200)) * (boughtOnce.explosive ? 1.5 : 1);
   const freezeAdd = 30 + Math.floor(avalancheStacks / 10) * 5;
 
   /* 直击：冻结 2 秒 + 溅射 */
@@ -2362,7 +2367,7 @@ function avalancheStrike(p){
     }
   }
 
-  /* 每 60 次攻击：全场灰烬 18000 + 冻结 3 秒，并叠 1 层极寒之力 */
+  /* 每 60 次攻击：寒冰毁灭菇爆发——全场灰烬 18000 + 冻结 3 秒 */
   if (p.avalancheHits % 60 === 0){
     const ash = 18000 * pm * avalancheBonus();
     effects.push({ type:'text', x:p.x, y:p.y-40, text:'极寒爆发！', life:1400, maxLife:1400, color:'#a0e0ff' });
@@ -2372,7 +2377,12 @@ function avalancheStrike(p){
       damageZombie(z, ash, z.x, z.y, p.name, { ash:true });
       if (!z.dead) applyFreeze(z, 3000, pm);
     }
+  }
+
+  /* 每 10 次攻击：叠 1 层极寒之力（无上限） */
+  if (p.avalancheHits % 10 === 0){
     avalancheStacks++;
+    effects.push({ type:'text', x:p.x, y:p.y-40, text:'极寒之力 +1（' + avalancheStacks + ' 层）', life:1000, maxLife:1000, color:'#80ffc0' });
   }
 }
 
@@ -4616,8 +4626,8 @@ ctx.font = 'bold 12px sans-serif';
     /* 冷寂寒冰菇：极寒之力层数与加成 */
     if (p.isAvalanche){
       lines.push({ t: '极寒之力: ' + avalancheStacks + '层', f: fS + 'px sans-serif', c:'#a0e0ff', h:lhS });
-      lines.push({ t: '伤害+' + (avalancheStacks*6) + '%　攻速+' + (Math.min(avalancheStacks,200)*2) + '%', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
-      lines.push({ t: '溅射范围: ' + (75*(1+0.03*Math.min(avalancheStacks,200))*(boughtOnce.explosive?1.5:1)).toFixed(0) + 'px', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
+      lines.push({ t: '伤害+' + (avalancheStacks*8) + '%　攻速+' + (Math.min(avalancheStacks,200)*5) + '%', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
+      lines.push({ t: '溅射范围: ' + (75*(1+0.05*Math.min(avalancheStacks,200))*(boughtOnce.explosive?1.5:1)).toFixed(0) + 'px', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
     }
     if (p.shield > 0) lines.push({ t: '护盾: ' + Math.ceil(p.shield), f: fS + 'px sans-serif', c:'#8080ff', h:lhS });
     if (p.isSunGod && sunOrbLife > 0)
