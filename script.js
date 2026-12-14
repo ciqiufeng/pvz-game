@@ -270,6 +270,24 @@ const CODEX = [
         '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 320。',
         '· 每发 +20 冰冻值，命中挂 5 秒减速；冻结中受伤 ×4，绝对零度 ×16。'
       ]},
+      { name: '霜印冰蕊', desc: [
+        '· 面板：300 血 / 0.8 秒一发 / 单发 150，冰系子弹（也吃自己挂的霜印）。',
+        '· 命中主目标 +1 层霜印（12 秒），主目标周围 80px 内的敌人各 +1 层；目标处于冻结时再 +2 层并刷新时间。',
+        '· 霜印：每层让该目标受到的冰系伤害 +15%，基础上限 6 层；只放大冰系伤害，物理/火焰/毒/灰烬不吃。',
+        '· 死亡：全场敌人 +2 层霜印。',
+        '· 专属「霜印无涯」（20000）：霜印层数不再有上限。',
+        '· 专属「透骨霜寒」（20000）：每层冰系易伤 15% → 50%。'
+      ]},
+      { name: '超级冷寂毁灭菇', desc: [
+        '· 面板：300 血 / 无普攻 / 不产阳光，种植也不消耗阳光；纯爆发 + 辅助。',
+        '· 记录：本局开局起，场上所有冰系植物实际打出的伤害都会累加进记录值（即使它还没种下也记）；记录跨回合全额继承、无折损、无上限，死亡后记录保留，下一回合新长出的植株继续继承。',
+        '· 触发：记录值 ≥10 万，且（僵尸进入自身约 50px 内 或 场上存在任意领袖）时爆发；不足 10 万就发呆。',
+        '· 爆发：全屏灰烬 = 记录值 ×3，并附带该灰烬 ×20% 的真实伤害；灰烬可吃冰冻增伤；放完记录清零。',
+        '· 联动：冷寂有「冰封千里」→ 灰烬伤害 +200%；有「悬冰百丈」→ 附带真伤 20% → 50%。',
+        '· 优先索敌：锁定（血量 + 防具）最高的僵尸，并冰冻 1 秒。',
+        '· 亡语：全屏灰烬 = 50 万 + 全场僵尸最大血量总和 ×50%；不吃冰冻增伤。',
+        '· 专属「燃尽此身」（25000，限 10 次）：每次让冰系伤害计入记录值的效率 +10%（基础 100% → 买满 200%）。'
+      ]},
       { name: '毒机枪', desc: [
         '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 720，叠蒜毒并生成毒瘴。',
         '· 毒瘴每 250ms 造成 20 × 层数 × (1 + 0.6 × 毒力量层)。',
@@ -360,7 +378,7 @@ const CODEX = [
         '· 面板：300 血 / 1 秒一发 / 单发 600；索敌半径 260，溅射半径 75，溅射同伤害并挂寒冷。',
         '· 直击冻结 2 秒；每次命中（含溅射）+30 冻结值，并挂 5 秒减速。',
         '· 冰系结算吃「绝对零度」：冻结中 ×4 → ×16；偶数次冰冻引爆半径 100 内 5000 × 力量真伤。',
-        '· 每 60 次攻击：寒冰毁灭菇爆发——全场 18000 灰烬伤害 + 全场冻结 3 秒。',
+        '· 每 50 次攻击：寒冰毁灭菇爆发——全场 18000 灰烬伤害 + 全场冻结 3 秒。',
         '· 每 10 次攻击叠 1 层极寒之力（无上限）。',
         '· 极寒之力：每层伤害 +8%；前 200 层每层再 +5% 攻速、+5% 溅射范围；每 10 层溅射冻结值 +5。层数/加成显示在左侧面板。',
         '· 死亡：全场冻结 3 秒 + 36000 灰烬伤害（吃力量与极寒加伤）。',
@@ -391,7 +409,7 @@ const CODEX = [
       ]},
       { name: '月亮神', desc: [
         '· 面板：300 血 / 2 秒一组 / 5 发 / 单发 150；每 30 发召唤月亮球 15 秒。',
-        '· 基础每秒全场回血 500 × 月亮数量；金光 ×2、人造太阳 ×3、场上有太阳 ×2、半血植物 ×3。'
+        '· 每秒全场回血：基础 4000，并吃 50% 植物力量（力量每层 +60%，这里只取一半）；金光 ×2、人造太阳 ×3、场上有太阳 ×2、半血植物 ×3；最后每株再加“全场植物最大血量总和 ×10%”。'
       ]},
       { name: '超级魅惑菇', desc: [
         '· 召唤系植物（非射手）：每 8 秒从菇所在位置召唤一波，每波随机 3~9 只，可重复召唤、无上限；召唤间隔与开火间隔同一套倍率（速度词条 + 基因攻速 1.15^层），最快封顶 2 秒一波，不会越点越快。',
@@ -650,7 +668,7 @@ function closeCodex(){
 /* ===== 更新公告：只保留当前版本，下次更新直接替换 CHANGELOG ===== */
 const CHANGELOG = {
   version: '1.0',
-  date: '2026-12-13',
+  date: '2026-12-14',
   items: [
     ['A. 老植物单发伤害上调', '超级机枪射手单发 80→800、魅惑机枪单发 80→800、寒冰机枪单发 80→320、毒机枪单发 120→720；开火间隔与弹数一律不变。'],
     ['B. 机枪黑橄榄将军伤害封顶', '铁豆每 0.5 秒射 80 铁豆、每掉 10% 血伤害 ×5 攻速 ×2 乘算的机制保留；单发伤害封顶为基础 80 的 50 倍（4000），删除「伤害无上限」说法，攻速仍封顶 ×20；移速 ×2.5、啃食 350/秒、七项免疫、固定召 2 只独立副将均不变。'],
@@ -664,12 +682,15 @@ const CHANGELOG = {
     ['I. 玄钢地刺受击规则', '玄钢地刺只被砸击型（巨人这类）打到，普通啃咬与子弹打不到；限伤改为 50。'],
     ['J. 新增前排植物', '堡垒坚果：64000 血、无限伤、纯肉盾无机制；黑曜石堡垒坚果：96000 血、限伤 800，每 15 秒回最大血量 10% + 2500，受击记录敌方原始伤害（过限伤/减伤前），下次受击先反弹记录值再记新值，无词条时记录值÷场上僵尸总数平分全屏，吃红温全局加伤，非真实伤害、过敌方减伤。'],
     ['K. 新增植物词条', '冰萃火炼（25000）：黑曜石坚果、玄钢坚果、玄钢地刺、黑曜石堡垒坚果受到的伤害全部 ÷2；连锁玄营（25000）：黑曜石堡垒坚果反伤不再平均分摊，每个僵尸都吃完整记录值，先叠红温等全局加伤、最后 ×2，非真实伤害、过敌方减伤。'],
-    ['L. 图鉴与公告补全', 'CODEX 图鉴补全新僵尸、两位新领袖、闪避/整装待发词条、两株前排植物、冰萃火炼/连锁玄营词条与全部规则说明；本公告即为本版 A–R 改动总览。'],
+    ['L. 图鉴与公告补全', 'CODEX 图鉴补全新僵尸、两位新领袖、闪避/整装待发词条、两株前排植物、冰萃火炼/连锁玄营词条与全部规则说明；本公告即为本版 A–U 改动总览。'],
     ['M. 平衡与体验修订', '难度开局底子：普通/困难 移速×1.1、伤害×1.2、血量×1.2；炼狱/进化 ×1.3/×1.4/×1.6；诅咒 ×1.5/×1.8/×2.0（移速+50%、伤害+80%、血量+100%）。大哥荣耀改为大招概率 +23%、不再乘 3，伤害仍 ×3。铁豆击退距离 20px→10px。究极小鬼国王逃跑移速改为普通僵尸 2 倍，免疫击退，逃出场外在生成点重生满血金鸡游艇国王。超级魅惑菇召唤间隔改吃速度词条与基因攻速，最快 2 秒一波。魅惑僵尸不再享受敌方群体减伤与护甲加成。黑将军标为免疫击退。设置改为全屏独立页、打开即暂停。黑曜石堡垒坚果面板显示当前记录值。第 200 回合后回合积分不再增加。'],
     ['O. 新增融合究极植物·究极毁灭机枪射手', '300 血 / 2 秒一组 / 4 发 / 单发 800（毁灭机枪两倍）；每第 16 发换 5000 大毁灭菇子弹（毁灭机枪大弹两倍），溅射半径 100，打完休息 4 秒（战术充能 2 秒）。余烬弹：命中挂 3 秒余烬，寒冷目标本次 ×4/绝对零度 ×16 并追加冻结 1 秒，红温目标本次转等量红温爆炸（半径 100 不伤主目标），蒜毒目标追加 400×层数；对护甲伤害 ×1.5。词条枕戈待旦（10000）大弹后不休息、核能威慑（10000）每第 4 发即大弹。'],
-    ['P. 新增融合究极植物·冷寂寒冰菇', '300 血 / 1 秒一发 / 单发 600；索敌 260，溅射 75（同伤害+寒冷）；直击冻结 2 秒，每次命中 +30 冻结值并挂 5 秒减速；吃绝对零度（冻结中 ×16、偶数次冰冻引爆 5000 真伤）。每 10 次攻击叠 1 层极寒之力（无上限）；每 60 次攻击触发寒冰毁灭菇爆发：全场 18000 灰烬 + 冻结 3 秒。极寒之力每层 +8% 伤害、前 200 层每层 +5% 攻速 +5% 溅射范围、每 10 层溅射冻结值 +5；死亡全场冻结 3 秒 + 36000 灰烬；层数与加成显示在左侧面板。词条悬冰百丈（20000）起手 +100 层、冰封千里（25000）索敌全屏。'],
+    ['P. 新增融合究极植物·冷寂寒冰菇', '300 血 / 1 秒一发 / 单发 600；索敌 260，溅射 75（同伤害+寒冷）；直击冻结 2 秒，每次命中 +30 冻结值并挂 5 秒减速；吃绝对零度（冻结中 ×16、偶数次冰冻引爆 5000 真伤）。每 10 次攻击叠 1 层极寒之力（无上限）；每 50 次攻击触发寒冰毁灭菇爆发：全场 18000 灰烬 + 冻结 3 秒。极寒之力每层 +8% 伤害、前 200 层每层 +5% 攻速 +5% 溅射范围、每 10 层溅射冻结值 +5；死亡全场冻结 3 秒 + 36000 灰烬；层数与加成显示在左侧面板。词条悬冰百丈（20000）起手 +100 层、冰封千里（25000）索敌全屏。'],
     ['Q. 卷涡弩炮双专属词条', '狂澜万丈（30000）：命中螺旋 0.02→0.01 秒一跳、单跳 100→500；千涡穿阵（30000）：本体间隔 3→1.5 秒、每次出手 50% 二连发、穿透上限 3→无限。'],
-    ['R. 僵尸数值修订', '舞王巡演车碾压伤害 5000→2000；究极小鬼国王逃跑移速 1→2 倍（图鉴与公告同步）。']
+    ['R. 僵尸数值修订', '舞王巡演车碾压伤害 5000→2000；究极小鬼国王逃跑移速 1→2 倍（图鉴与公告同步）。'],
+    ['S. 新增冰系辅助植物·霜印冰蕊', '300 血 / 0.8 秒一发 / 单发 150，冰系子弹。命中主目标 +1 层霜印（12 秒），周围 80px 敌人各 +1 层；目标冻结时再 +2 层并刷新。霜印每层让目标受到的冰系伤害 +15%，基础上限 6 层，只放大冰系伤害（物理/火焰/毒/灰烬不吃）；死亡全场 +2 层。词条霜印无涯（20000）层数无上限、透骨霜寒（20000）每层 15%→50%。'],
+    ['T. 新增冰系爆发植物·超级冷寂毁灭菇', '300 血 / 无普攻 / 不产阳光且种植不耗阳光。本局开局起记录全场冰系植物实际打出的伤害（未种下也记），记录跨回合全额继承、无折损无上限、死亡保留并由下一株继承。记录 ≥10 万且（僵尸进入约 50px 内 或 场上有任意领袖）时爆发：全屏灰烬 = 记录 ×3，附带该灰烬 ×20% 真伤；灰烬吃冰冻增伤；放完记录清零。冷寂「冰封千里」→灰烬 +200%，「悬冰百丈」→真伤 20%→50%。优先锁定（血量+防具）最高的僵尸并冰冻 1 秒。亡语：全屏灰烬 = 50 万 + 全场僵尸最大血量总和 ×50%。专属「燃尽此身」（25000，限 10 次）：每次冰系伤害计入记录值的效率 +10%，买满 100%→200%。'],
+    ['U. 平衡调整', '铁豆不再击退训练假人。月亮神改为每秒回复：基础 4000，吃 50% 植物力量；金光 ×2、人造太阳 ×3、场上有太阳 ×2、半血 ×3 照旧；最后每株再加全场植物最大血量总和 ×10%。冷寂寒冰菇的寒冰毁灭菇爆发触发次数 60→50 次。']
   ]
 };
 
@@ -735,7 +756,9 @@ yaochen:        { name:'曜辰坚果', color:'#404060', glow:'#8080ff', hp:20000
   obsidian_fortress: { name:'黑曜石堡垒坚果', color:'#2a2a2e', glow:'#9a9aa2', hp:96000, groupTime:0, count:0, damage:0, isDefense:true, noCrush:true, limitDmg:800, regen:2500, obsidianFort:true, r:DEF_R },
   /* ===== 融合版本土化新植物 ===== */
   doom_gatling:   { name:'究极毁灭机枪射手', color:'#3a1a5a', glow:'#d090ff', hp:300, groupTime:2000, count:4, damage:800, hasBigShot:true, emberShot:true, r:PLANT_R },
-  avalanche:      { name:'冷寂寒冰菇', color:'#1e5a9a', glow:'#a0e0ff', hp:300, groupTime:1000, count:0, damage:600, avalanche:true, r:PLANT_R }
+  avalanche:      { name:'冷寂寒冰菇', color:'#1e5a9a', glow:'#a0e0ff', hp:300, groupTime:1000, count:0, damage:600, avalanche:true, r:PLANT_R },
+  frostmark:      { name:'霜印冰蕊', color:'#3a6a9a', glow:'#90d0ff', hp:300, groupTime:800, count:1, damage:150, hasIce:true, frostMark:true, r:PLANT_R },
+  cold_doom:      { name:'超级冷寂毁灭菇', short:'冷毁', color:'#123a5a', glow:'#b0e8ff', hp:300, groupTime:0, count:0, damage:0, superDoom:true, r:PLANT_R }
 };
 
 /* ==================== 僵尸模板 ==================== */
@@ -829,11 +852,18 @@ let spBuffs = {
   iceQuench: false, obsidianLink: false,
   doomRest: false, doomNuke: false,
   avalancheFull: false, avalancheHundred: false,
-  vortexFury: false, vortexChain: false
+  vortexFury: false, vortexChain: false,
+  frostNoCap: false, frostPen50: false,
+  doomRecord: 0
 };
 
 /* 冷寂寒冰菇：极寒之力层数（全场共享、无上限） */
 let avalancheStacks = 0;
+
+/* 超级冷寂毁灭菇：冰系伤害记录值（本局共享，跨回合继承，死亡保留） */
+let doomRecord = 0;
+const DOOM_MIN_RECORD = 100000;
+function doomRecordRate(){ return 1 + 0.1 * (spBuffs.doomRecord || 0); }
 
 /* 僵尸词条（9 的倍数回合选择，整局有效） */
 let zombieBuffs = { ghostBanner:false, obsidianArmor:false, dodge:false, rally:false };
@@ -974,9 +1004,12 @@ function resetRunState(roles, diff){
     iceQuench: false, obsidianLink: false,
     doomRest: false, doomNuke: false,
     avalancheFull: false, avalancheHundred: false,
-    vortexFury: false, vortexChain: false
+    vortexFury: false, vortexChain: false,
+    frostNoCap: false, frostPen50: false,
+    doomRecord: 0
   };
   avalancheStacks = 0;
+  doomRecord = 0;
   zombieBuffs = { ghostBanner:false, obsidianArmor:false, dodge:false, rally:false };
   zombieBuffPickedThisRound = false;
   impKingBoostStacks = 0;
@@ -1097,7 +1130,8 @@ function buildSaveState(){
     ga: godAvailable ? 1 : 0,
     fl: [hasGod ? 1 : 0, hasForce ? 1 : 0, hasZero ? 1 : 0, hasSunCreate ? 1 : 0, hasGold ? 1 : 0],
     ob: [Math.round(sunOrbLife), Math.round(moonOrbLife)],
-    av: avalancheStacks
+    av: avalancheStacks,
+    dr: doomRecord
   };
 }
 
@@ -1137,7 +1171,8 @@ function migrateSave(st, ver){
     ga: st.ga ? 1 : 0,
     fl: Array.isArray(st.fl) ? st.fl : [0, 0, 0, 0, 0],
     ob: Array.isArray(st.ob) ? st.ob : [0, 0],
-    av: Math.max(0, Math.floor(num(st.av, 0)))
+    av: Math.max(0, Math.floor(num(st.av, 0))),
+    dr: Math.max(0, num(st.dr, 0))
   };
   return out;
 }
@@ -1155,6 +1190,8 @@ function applySaveState(st){
   scoreBoost = st.bt;
   /* 极寒之力层数随存档恢复（旧存档没有 av 字段时按 0 处理） */
   avalancheStacks = Math.max(0, Math.floor(st.av || 0));
+  /* 超级冷寂毁灭菇记录值随存档恢复 */
+  doomRecord = Math.max(0, st.dr || 0);
 
   /* 强化等级 */
   Object.keys(buffs).forEach(function(r){
@@ -1369,6 +1406,9 @@ const t = PLANT_TEMPLATES[key];
     isHeartgrass: !!t.heartgrass,
     isVortex: !!t.vortex,
     isAvalanche: !!t.avalanche,
+    isFrostMark: !!t.frostMark,
+    isSuperDoom: !!t.superDoom,
+    shortName: t.short || t.name.slice(0, 2),
     emberShot: !!t.emberShot,
     baseAtk: t.damage || 0,
     regenBase: t.regen || 0,
@@ -1469,6 +1509,9 @@ layers.push({ name: l[0], color: l[1], hp: Math.round(l[2] * grow * baseHp), max
     freezeTimer: 0,
     freezeCount: 0,
     slowTimer: 0,
+    frostMark: 0,
+    frostTimer: 0,
+    frostNotified: false,
     emberTimer: 0,
     slowNotified: false,
     fireTimer: 0,
@@ -1755,6 +1798,8 @@ function damageZombie(z, rawDmg, x, y, src, opt){
   if (opt.crit) dmg *= 2;
   /* 红温：受伤 ×1.6；带余烬标记（究极毁灭机枪射手）时 ×1.7 */
   if (z.blazeTimer > 0) dmg *= (z.emberTimer > 0 ? 1.7 : 1.6);
+  /* 霜印：只放大冰系伤害（物理/火焰/毒/灰烬不吃） */
+  if (opt.ice && z.frostMark > 0) dmg *= (1 + z.frostMark * frostPerLayer());
   if (z.dmgReduction > 0) dmg *= (1 - z.dmgReduction);
 
   const isTrue = !!opt.trueDmg;
@@ -1768,6 +1813,9 @@ const isAsh = !!opt.ash;
   }
 
   dmg = Math.max(1, Math.floor(dmg));
+
+  /* 超级冷寂毁灭菇：记录全场冰系植物实际打出的伤害（自己打出的灰烬/真伤不带 ice，不计入） */
+  if (opt.ice && hasRole('cold_doom')) doomRecord += dmg * doomRecordRate();
 
   if (!isTrue){
     let left = dmg;
@@ -1897,6 +1945,8 @@ function fireBullet(p, angle, dmg, aoe, big, type){
     pierced: [],
     /* 究极毁灭机枪射手：余烬弹标记 */
     ember: !!p.emberShot,
+    /* 霜印冰蕊：命中挂霜印 */
+    frostMark: !!p.isFrostMark,
     /* 卷涡弩炮：命中生成的螺旋参数（狂澜万丈：0.01 秒一跳、单跳 500） */
     spiralFast: !!(p.isVortex && spBuffs.vortexFury),
     spiralDmg: (p.isVortex && spBuffs.vortexFury) ? 500 : 100
@@ -2129,6 +2179,20 @@ for (let i = 0; i < zombies.length; i++){
       }
     }
 
+    /* ---------- 超级冷寂毁灭菇：记录 ≥10 万，且贴脸 50px 或场上有任意领袖时爆发 ---------- */
+    if (p.isSuperDoom && doomRecord >= DOOM_MIN_RECORD){
+      let leaderHere = false, closeHere = false;
+      for (let i = 0; i < zombies.length; i++){
+        const z = zombies[i];
+        if (z.dead || z.isCharmed) continue;
+        if (z.leader) leaderHere = true;
+        /* 啃咬接触判定是 p.r + z.r + 2（默认 56px），这里取 60px，保证先爆发再被咬 */
+        if (Math.hypot(z.x - p.x, z.y - p.y) <= 60) closeHere = true;
+        if (leaderHere || closeHere) break;
+      }
+      if (leaderHere || closeHere) superDoomBurst(p);
+    }
+
     /* ---------- 普通开火 ---------- */
     if (p.count > 0 && !p.isSpike){
       if (p.state === 'idle'){
@@ -2293,7 +2357,7 @@ effects.push({ type:'circle', x:z.x, y:z.y, r:0, maxR:100, life:500, maxLife:500
       const o = zombies[i];
       if (o.dead || o.isCharmed) continue;
       if (Math.hypot(o.x - z.x, o.y - z.y) < 100){
-        damageZombie(o, 5000 * (power || powerMult('ice_super')), o.x, o.y, '绝对零度', { trueDmg: true });
+        damageZombie(o, 5000 * (power || powerMult('ice_super')), o.x, o.y, '绝对零度', { trueDmg: true, ice: true });
       }
     }
   }
@@ -2322,6 +2386,21 @@ function addFreezeValue(z, amount){
 else if (z.freezeVal >= t1) applyFreeze(z);
 }
 
+/* ==================== 霜印冰蕊 ==================== */
+/* 霜印：每层让目标受到的冰系伤害 +15%（透骨霜寒 50%）；基础上限 6 层，霜印无涯移除上限；持续 12 秒 */
+function frostPerLayer(){ return spBuffs.frostPen50 ? 0.50 : 0.15; }
+function frostMarkCap(){ return spBuffs.frostNoCap ? Infinity : 6; }
+function frostMarkAdd(z, n){
+  if (!z || z.dead || z.isCharmed) return;
+  const cap = frostMarkCap();
+  z.frostMark = Math.min(cap, (z.frostMark || 0) + n);
+  z.frostTimer = 12000;
+  if (!z.frostNotified){
+    z.frostNotified = true;
+    effects.push({ type:'text', x:z.x, y:z.y-40, text:'霜印', life:900, maxLife:900, color:'#90d0ff' });
+  }
+}
+
 /* ==================== 冷寂寒冰菇 ==================== */
 /* 极寒之力：每层 +8% 伤害（无上限）；前 200 层每层 +5% 攻速、+5% 溅射范围；每 10 层溅射冻结值 +5 */
 function avalancheBonus(){
@@ -2332,7 +2411,7 @@ function avalancheHitOne(z, base, pm, forceFreezeMs, addValue){
   if (z.freezeTimer > 0) d *= spBuffs.absoluteZero ? 16 : 4;  /* 冰系结算：冻结中 ×4，绝对零度 ×16 */
   if (z.blazeTimer > 0){ z.blazeTimer = 0; z.blazeNotified = false; }
   if (z.fireTimer > 0) z.fireTimer = 0;
-  damageZombie(z, d, z.x, z.y, '冷寂寒冰菇');
+  damageZombie(z, d, z.x, z.y, '冷寂寒冰菇', { ice:true });
   if (z.dead || z.immuneCold || stageCarAura()) return;
 
   if (addValue > 0) addFreezeValue(z, addValue);
@@ -2367,8 +2446,8 @@ function avalancheStrike(p){
     }
   }
 
-  /* 每 60 次攻击：寒冰毁灭菇爆发——全场灰烬 18000 + 冻结 3 秒 */
-  if (p.avalancheHits % 60 === 0){
+  /* 每 50 次攻击：寒冰毁灭菇爆发——全场灰烬 18000 + 冻结 3 秒 */
+  if (p.avalancheHits % 50 === 0){
     const ash = 18000 * pm * avalancheBonus();
     effects.push({ type:'text', x:p.x, y:p.y-40, text:'极寒爆发！', life:1400, maxLife:1400, color:'#a0e0ff' });
     for (let i = 0; i < zombies.length; i++){
@@ -2383,6 +2462,72 @@ function avalancheStrike(p){
   if (p.avalancheHits % 10 === 0){
     avalancheStacks++;
     effects.push({ type:'text', x:p.x, y:p.y-40, text:'极寒之力 +1（' + avalancheStacks + ' 层）', life:1000, maxLife:1000, color:'#80ffc0' });
+  }
+}
+
+/* ==================== 超级冷寂毁灭菇 ==================== */
+/* 记录值 ≥10 万，且（僵尸贴脸约 50px 内 或 场上存在任意领袖）时爆发：
+   贴脸判定实际取 60px（啃咬接触为 56px，取 60px 保证先爆发再被咬）；
+   全屏灰烬 = 记录 ×3 ×（冰封千里 +200%）；
+   每只僵尸再吃该灰烬 ×20%（悬冰百丈 → ×50%）真伤；
+   灰烬吃冰冻增伤；放完记录清零。 */
+function superDoomTotalHp(z){
+  let t = z.hp + (z.leaderArmor || 0);
+  for (let i = 0; i < z.layers.length; i++) t += Math.max(0, z.layers[i].hp);
+  return t;
+}
+function superDoomPickTarget(){
+  let best = null, bestHp = -1;
+  for (let i = 0; i < zombies.length; i++){
+    const z = zombies[i];
+    if (z.dead || z.isCharmed) continue;
+    const t = superDoomTotalHp(z);
+    if (t > bestHp){ bestHp = t; best = z; }
+  }
+  return best;
+}
+function superDoomBurst(p){
+  const rec = doomRecord;
+  const ashMul = spBuffs.avalancheFull ? 3 : 1;
+  const truePct = spBuffs.avalancheHundred ? 0.5 : 0.2;
+  const ashBase = rec * 3 * ashMul;
+  const pm = p.powerMult || 1;
+
+  const target = superDoomPickTarget();
+  effects.push({ type:'text', x:p.x, y:p.y-42, text:'冷寂·全屏毁灭！', life:1600, maxLife:1600, color:'#b0e8ff' });
+
+  for (let i = 0; i < zombies.length; i++){
+    const z = zombies[i];
+    if (z.dead || z.isCharmed) continue;
+    let d = ashBase;
+    if (z.freezeTimer > 0) d *= (spBuffs.absoluteZero ? 16 : 4);   /* 灰烬吃冰冻增伤 */
+    damageZombie(z, d, z.x, z.y, p.name, { ash:true });
+    if (!z.dead) damageZombie(z, d * truePct, z.x, z.y, p.name, { trueDmg:true });
+    effects.push({ type:'circle', x:z.x, y:z.y, r:0, maxR:Math.max(40, z.r + 20), life:450, maxLife:450, color:'#b0e8ff' });
+  }
+
+  /* 优先索敌：锁定（血量 + 防具）最高的僵尸，冰冻 1 秒 */
+  if (target && !target.dead){
+    effects.push({ type:'text', x:target.x, y:target.y-48, text:'锁定！', life:1100, maxLife:1100, color:'#ffffff' });
+    if (!target.immuneCold && !stageCarAura() && target.freezeTimer <= 0) applyFreeze(target, 1000, pm);
+  }
+
+  doomRecord = 0;
+}
+function superDoomDeath(p){
+  let maxSum = 0;
+  for (let i = 0; i < zombies.length; i++){
+    const z = zombies[i];
+    if (z.dead || z.isCharmed) continue;
+    maxSum += z.maxHp;
+  }
+  let ash = 500000 + maxSum * 0.5;
+  if (spBuffs.avalancheFull) ash *= 3;   /* 冰封千里：灰烬 +200% */
+  effects.push({ type:'text', x:p.x, y:p.y-42, text:'亡语·冷寂终焉！', life:1600, maxLife:1600, color:'#b0e8ff' });
+  for (let i = 0; i < zombies.length; i++){
+    const z = zombies[i];
+    if (z.dead || z.isCharmed) continue;
+    damageZombie(z, ash, z.x, z.y, p.name, { ash:true });
   }
 }
 
@@ -2586,11 +2731,11 @@ function onBulletHit(b, z){
   }
 
   /* ---- 黑将军禁疗：治疗转反伤（这里体现为回复无效，见 loop） ---- */
-  damageZombie(z, dmg, b.x, b.y, b.sourceName, { crit: b.crit, pierceArmor: b.pierce, armorMul: b.ember ? 1.5 : 1 });
+  damageZombie(z, dmg, b.x, b.y, b.sourceName, { crit: b.crit, pierceArmor: b.pierce, armorMul: b.ember ? 1.5 : 1, ice: isIce });
 
   /* ---- 铁豆击退：基础 5%，重击每层 +5%，封顶 50%；命中后沿子弹前进方向把僵尸往后推 10px（不直接击杀）；
      被推出屏幕的普通僵尸直接抹除；究极小鬼国王已免疫击退、不进此分支 ---- */
-  const kbAllowed = (!z.leader || z.impKing || z.impKingEscape) && !z.immuneKnockback;
+  const kbAllowed = (!z.leader || z.impKing || z.impKingEscape) && !z.immuneKnockback && !z.isDummy;
   if (b.knockback && !z.dead && kbAllowed){
     const kbProb = Math.min(0.5, 0.05 + 0.05 * (shopBuffs.heavyHit || 0));
     if (Math.random() < kbProb){
@@ -2624,10 +2769,21 @@ effects.push({
         let sd = aoeDmg;
                 if (isIce && o.freezeTimer > 0) sd *= spBuffs.absoluteZero ? 16 : 4;
 
-        damageZombie(o, sd, o.x, o.y, b.sourceName);
+        damageZombie(o, sd, o.x, o.y, b.sourceName, isIce ? { ice:true } : undefined);
         if (isIce) addFreezeValue(o, 20);
       }
     }
+  }
+
+  /* ---- 霜印冰蕊：命中挂霜印（主目标 +1，周围 80px 各 +1；冻结目标追加 2 层） ---- */
+  if (b.frostMark){
+    frostMarkAdd(z, 1);
+    for (let i = 0; i < zombies.length; i++){
+      const o = zombies[i];
+      if (o === z || o.dead || o.isCharmed) continue;
+      if (Math.hypot(o.x - z.x, o.y - z.y) < 80) frostMarkAdd(o, 1);
+    }
+    if (z.freezeTimer > 0) frostMarkAdd(z, 2);
   }
 }
 
@@ -2915,6 +3071,10 @@ function updateZombies(dt){
       }
     }
     if (z.fireTimer > 0) z.fireTimer -= dt;
+    if (z.frostTimer > 0){
+      z.frostTimer -= dt;
+      if (z.frostTimer <= 0){ z.frostTimer = 0; z.frostMark = 0; z.frostNotified = false; }
+    }
     if (z.emberTimer > 0) z.emberTimer -= dt;
     if (z.bleeding > 0){
       z.bleeding -= dt;
@@ -3519,6 +3679,23 @@ function applyDamageToPlant(p, dmg, isTrue, src){
     }
   }
 
+  /* 霜印冰蕊死亡：全场敌人 +2 层霜印 */
+  if (p.isFrostMark && p.hp <= 0 && !p.frostDeath){
+    p.frostDeath = true;
+    effects.push({ type:'text', x:p.x, y:p.y-40, text:'霜印扩散！', life:1200, maxLife:1200, color:'#90d0ff' });
+    for (let i = 0; i < zombies.length; i++){
+      const z = zombies[i];
+      if (z.dead || z.isCharmed) continue;
+      frostMarkAdd(z, 2);
+    }
+  }
+
+  /* 超级冷寂毁灭菇死亡：亡语全屏灰烬 = 50 万 + 全场僵尸最大血量总和 ×50%（记录保留） */
+  if (p.isSuperDoom && p.hp <= 0 && !p.doomDeath){
+    p.doomDeath = true;
+    superDoomDeath(p);
+  }
+
 /* 玄钢坚果反伤 10%（吃力量） */
   if (p.isThorn && dmg > 0){
     for (let i = 0; i < zombies.length; i++){
@@ -3621,10 +3798,23 @@ function loop(now){
     timerMoon = (timerMoon || 0) + dt;
 if (timerMoon >= 1000){
       timerMoon = 0;
-      let heal = 500 * moonCount;
-      if (hasGold) heal *= 2;
-      if (hasSunCreate) heal *= 3;
-      if (sunCount > 0) heal *= 2;
+      /* 新公式：基础 4000，吃 50% 植物力量；现有倍率（金光 ×2、人造太阳 ×3、有太阳 ×2）照旧；
+         半血 ×3 仍保留；最后再加“全场植物最大血量总和 ×10%” */
+      let moonPower = 1;
+      for (let i = 0; i < plants.length; i++){
+        const mp = plants[i];
+        if (mp.hp > 0 && mp.isMoonGod){ moonPower = mp.powerMult || 1; break; }
+      }
+      let healBase = (4000 + 4000 * 0.5 * (moonPower - 1)) * moonCount;
+      if (hasGold) healBase *= 2;
+      if (hasSunCreate) healBase *= 3;
+      if (sunCount > 0) healBase *= 2;
+
+      let plantHpSum = 0;
+      for (let i = 0; i < plants.length; i++){
+        if (plants[i].hp > 0) plantHpSum += plants[i].maxHp;
+      }
+      const hpBonus = plantHpSum * 0.1;
 
       for (let i = 0; i < plants.length; i++){
         const p = plants[i];
@@ -3632,8 +3822,9 @@ if (timerMoon >= 1000){
         /* 黑将军在场只对植物方禁疗；黑橄榄副将啃咬挂的 3 秒禁疗同样阻断 */
         const generalHere = zombies.some(function(z){ return z.key === 'black_general' && !z.dead; });
         if (generalHere || p.healBlockTimer > 0) continue;
-        let h = heal;
+        let h = healBase;
         if (p.hp < p.maxHp * 0.5) h *= 3;
+        h += hpBonus;
         p.hp = Math.min(p.maxHp, p.hp + h);
       }
     }
@@ -3740,12 +3931,13 @@ if (timerMoon >= 1000){
   /* ---------- 胜负判定（训练模式不判胜负） ---------- */
   if (!trainingMode){
     const allPlantsDead = plants.every(function(p){ return p.hp <= 0; });
-    const allZombiesDead = zombies.filter(function(z){ return !z.isCharmed; })
-                                   .every(function(z){ return z.dead; });
-    if (allPlantsDead){
-      endGame(false);
-    } else if (allZombiesDead && zombies.filter(function(z){ return !z.isCharmed; }).length > 0){
+    const aliveZombies = zombies.filter(function(z){ return !z.isCharmed; });
+    const allZombiesDead = aliveZombies.every(function(z){ return z.dead; });
+    /* 全灭优先判胜：亡语/同归于尽把最后一只僵尸也带走时，不能因为最后植物倒下就判负 */
+    if (allZombiesDead && aliveZombies.length > 0){
       endGame(true);
+    } else if (allPlantsDead){
+      endGame(false);
     } else if (allZombiesDead && chosenEmptySafe()){
       endGame(true);
     }
@@ -4177,6 +4369,16 @@ function renderShop(){
     });
   }
 
+  /* 超级冷寂毁灭菇专属词条：燃尽此身，2.5 万一次、限 10 次，每次记录效率 +10% */
+  if (hasRole('cold_doom')){
+    const drLv = spBuffs.doomRecord || 0;
+    if (drLv >= 10) addBtn('燃尽此身 10/10', null, true, null);
+    else addBtn('燃尽此身 ' + drLv + '/10 (25000)', '#1e5a9a', false, function(){
+      if (score < 25000){ notify('积分不足！'); return; }
+      score -= 25000; spBuffs.doomRecord = drLv + 1; renderShop();
+    });
+  }
+
   /* 卷涡弩炮专属词条 */
   if (hasRole('vortex')){
     if (spBuffs.vortexFury) addBtn('狂澜万丈', null, true, null);
@@ -4188,6 +4390,20 @@ function renderShop(){
     else addBtn('千涡穿阵 (30000)', '#40a0c0', false, function(){
       if (score < 30000){ notify('积分不足！'); return; }
       score -= 30000; spBuffs.vortexChain = true; renderShop();
+    });
+  }
+
+  /* 霜印冰蕊专属词条 */
+  if (hasRole('frostmark')){
+    if (spBuffs.frostNoCap) addBtn('霜印无涯', null, true, null);
+    else addBtn('霜印无涯 (20000)', '#3060a0', false, function(){
+      if (score < 20000){ notify('积分不足！'); return; }
+      score -= 20000; spBuffs.frostNoCap = true; renderShop();
+    });
+    if (spBuffs.frostPen50) addBtn('透骨霜寒', null, true, null);
+    else addBtn('透骨霜寒 (20000)', '#2070c0', false, function(){
+      if (score < 20000){ notify('积分不足！'); return; }
+      score -= 20000; spBuffs.frostPen50 = true; renderShop();
     });
   }
 
@@ -4432,7 +4648,7 @@ ctx.lineWidth = 2.5;
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 12px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(p.name.slice(0, 2), p.x, p.y + 4);
+    ctx.fillText(p.shortName || p.name.slice(0, 2), p.x, p.y + 4);
     ctx.textAlign = 'left';
 
     if (settings.showHpBar){
@@ -4629,6 +4845,15 @@ ctx.font = 'bold 12px sans-serif';
       lines.push({ t: '伤害+' + (avalancheStacks*8) + '%　攻速+' + (Math.min(avalancheStacks,200)*5) + '%', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
       lines.push({ t: '溅射范围: ' + (75*(1+0.05*Math.min(avalancheStacks,200))*(boughtOnce.explosive?1.5:1)).toFixed(0) + 'px', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
     }
+    /* 霜印冰蕊：霜印词条状态 */
+    if (p.isFrostMark){
+      lines.push({ t: '霜印: 每层冰系易伤 +' + (spBuffs.frostPen50 ? 50 : 15) + '%' + (spBuffs.frostNoCap ? '（无上限）' : '（上限6层）'), f: fS + 'px sans-serif', c:'#90d0ff', h:lhS });
+    }
+    /* 超级冷寂毁灭菇：记录值与触发门槛 */
+    if (p.isSuperDoom){
+      lines.push({ t: '记录值: ' + fmt(doomRecord) + ' / ' + fmt(DOOM_MIN_RECORD), f: fS + 'px sans-serif', c:'#b0e8ff', h:lhS });
+      lines.push({ t: '记录效率: ' + Math.round(doomRecordRate() * 100) + '%', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
+    }
     if (p.shield > 0) lines.push({ t: '护盾: ' + Math.ceil(p.shield), f: fS + 'px sans-serif', c:'#8080ff', h:lhS });
     if (p.isSunGod && sunOrbLife > 0)
       lines.push({ t: '太阳: 1（剩 ' + (sunOrbLife/1000).toFixed(1) + 's）', f: fS + 'px sans-serif', c:'#ffdd44', h:lhS });
@@ -4691,6 +4916,7 @@ ctx.font = 'bold 12px sans-serif';
     const zm = visibleZ[i];
     zMeasure += 18 + 15;
     if (zm.freezeTimer > 0) zMeasure += 15;
+    if (zm.frostMark > 0) zMeasure += 15;
     zMeasure += 4;
   }
   const zh = Math.min(H - 40, Math.max(60, zMeasure - zy + 14));
@@ -4730,6 +4956,11 @@ ctx.font = 'bold 12px sans-serif';
     if (z.freezeTimer > 0){
       ctx.fillStyle = '#60a0ff';
       ctx.fillText('冰冻中', zx + 11, zly);
+      zly += 15;
+    }
+    if (z.frostMark > 0){
+      ctx.fillStyle = '#90d0ff';
+      ctx.fillText('霜印 ' + z.frostMark + '层 (+' + Math.round(z.frostMark * (spBuffs.frostPen50 ? 50 : 15)) + '%)', zx + 11, zly);
       zly += 15;
     }
     zly += 4;
