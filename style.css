@@ -86,13 +86,13 @@ button, .choice, .back, .codex-tab{touch-action:manipulation}
 .best-btn:hover{filter:brightness(1.2)}
 
 /* ===== 伤害统计弹窗（原版小尺寸） ===== */
-#statsPopup{position:fixed;top:99px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.85);border:2px solid #f5c542;border-radius:9px;padding:18px;display:none;z-index:40;min-width:220px;max-width:92vw}
+#statsPopup{position:fixed;top:99px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.85);border:2px solid #f5c542;border-radius:9px;padding:18px;display:none;z-index:80;min-width:220px;max-width:92vw}
 #statsPopup h3{color:#f5c542;margin-bottom:11px;font-size:15px;text-align:center;border-bottom:1px solid #555;padding-bottom:6px}
 #statsPopup .stat-row{display:flex;justify-content:space-between;gap:20px;font-size:14px;margin-bottom:7px}
 #statsPopup .total-row{margin-top:13px;padding-top:9px;border-top:1px solid #555;font-weight:bold;color:#ffdd44;font-size:15px;display:flex;justify-content:space-between;gap:18px}
 
 /* ===== 图鉴（全屏独立页 + 顶部滑动分类） ===== */
-#codexScreen{position:fixed;inset:0;background:#101210;z-index:70;display:none;flex-direction:column;padding:10px 10px 0}
+#codexScreen{position:fixed;inset:0;background:#101210;z-index:75;display:none;flex-direction:column;padding:10px 10px 0}
 #codexScreen.show{display:flex}
 .codex-head{display:flex;align-items:center;gap:10px;padding:4px 2px 10px}
 .codex-head h2{flex:1;text-align:center;color:#f5c542;font-size:20px}
@@ -104,7 +104,7 @@ button, .choice, .back, .codex-tab{touch-action:manipulation}
 #codexBody{flex:1;overflow-y:auto;text-align:left;padding:0 6px 40px;-webkit-overflow-scrolling:touch}
 
 /* 更新公告页 */
-#changelogScreen{position:fixed;inset:0;background:#101210;z-index:70;display:none;flex-direction:column;padding:10px 10px 0}
+#changelogScreen{position:fixed;inset:0;background:#101210;z-index:75;display:none;flex-direction:column;padding:10px 10px 0}
 #changelogScreen.show{display:flex}
 #changelogBody{flex:1;overflow-y:auto;text-align:left;padding:0 6px 40px;-webkit-overflow-scrolling:touch}
 .changelog-ver{color:#f5c542;font-size:16px;font-weight:bold;margin:6px 2px 14px}
@@ -144,7 +144,7 @@ button, .choice, .back, .codex-tab{touch-action:manipulation}
 #trainBack{display:block;margin:11px auto 0;padding:9px 22px;border:none;border-radius:9px;background:#3a3a3a;color:#ddd;font-size:14px;cursor:pointer}
 
 /* ===== 设置全屏独立页 ===== */
-#settingsScreen{position:fixed;inset:0;background:#101210;z-index:70;display:none;flex-direction:column;padding:10px 10px 0}
+#settingsScreen{position:fixed;inset:0;background:#101210;z-index:74;display:none;flex-direction:column;padding:10px 10px 0}
 #settingsScreen.show{display:flex}
 #settingsBody{flex:1;overflow-y:auto;padding:0 6px 40px;-webkit-overflow-scrolling:touch}
 #settingsBody .row{display:flex;justify-content:space-between;align-items:center;gap:13px;padding:11px 4px;border-bottom:1px solid #2e2e2e;font-size:15px;color:#eee}
@@ -152,3 +152,22 @@ button, .choice, .back, .codex-tab{touch-action:manipulation}
 #settingsBody > button{display:block;width:100%;margin-top:16px;padding:11px;border:none;border-radius:8px;background:#3a7bd5;color:#fff;font-size:15px;cursor:pointer}
 #settingsBody > button.danger{background:#a03030}
 #settingsBody .row button:disabled,#settingsBody > button:disabled{background:#555;color:#999;cursor:not-allowed;opacity:.7}
+
+/* ===== 商店独立全屏页 ===== */
+#shopPage{position:fixed;inset:0;background:#101210;z-index:72;display:none;flex-direction:column;padding:10px 10px 0}
+#shopPage.show{display:flex}
+#shopTop{display:flex;align-items:center;gap:14px;padding:6px 4px 12px;border-bottom:1px solid #2e2e2e;flex-wrap:wrap}
+#shopTop h2{font-size:22px;color:#f5c542;margin:0}
+#shopStatsBtn,#shopSetBtn{padding:8px 14px;border:none;border-radius:7px;background:#3a7bd5;color:#fff;font-size:14px;cursor:pointer;margin-right:4px}
+#shopMeta{margin-left:auto;display:flex;gap:10px;align-items:center}
+#shopRound{padding:6px 12px;border-radius:7px;background:#2a2a2a;border:1px solid #555;font-size:14px;color:#f5c542;font-weight:bold;white-space:nowrap}
+#shopScoreLine{padding:6px 12px;border-radius:7px;background:#22331f;border:1px solid #3f6b3a;font-size:14px;color:#88ff88;font-weight:bold;white-space:nowrap}
+#shopCloseBtn{padding:9px 18px;border:none;border-radius:7px;background:#3a7bd5;color:#fff;font-size:14px;cursor:pointer}
+#shopBody{flex:1;overflow-y:auto;padding:14px 6px 40px;-webkit-overflow-scrolling:touch}
+#shopBody .shop-grid{display:grid;grid-template-columns:1fr 1fr;justify-content:initial;max-width:none;margin:0;gap:10px}
+#shopBody .shop-grid button{padding:12px 10px;font-size:14px;width:100%}
+#shopToolbar{display:flex;justify-content:center;margin:0 0 14px}
+#shopToolbar button{padding:11px 22px;border:none;border-radius:8px;background:#4a8a4a;color:#fff;font-size:15px;font-weight:bold;cursor:pointer;width:100%;max-width:520px}
+#shopToolbar button:hover{filter:brightness(1.15)}
+#shopFooter{flex:none;padding:10px 6px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #2e2e2e;background:#101210}
+#shopFooter button{display:block;width:100%;max-width:520px;margin:0 auto;padding:14px 20px;border:none;border-radius:10px;background:#f5c542;color:#222;font-size:19px;font-weight:bold;cursor:pointer;box-shadow:0 0 15px rgba(245,197,66,.45)}

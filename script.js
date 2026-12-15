@@ -58,6 +58,8 @@ function togglePanel(id){
 function openSettings(){
   const screen = document.getElementById('settingsScreen');
   if (!screen) return;
+  const sp = document.getElementById('statsPopup');
+  if (sp) sp.style.display = 'none';   /* 设置页开时先把伤害统计面板收起来 */
   refreshSettingBtns();
   screen.classList.add('show');
   paused = true;
@@ -70,7 +72,24 @@ function closeSettings(){
 }
 function toggleStats(){
   const p = document.getElementById('statsPopup');
-  p.style.display = p.style.display === 'block' ? 'none' : 'block';
+  if (p.style.display === 'block'){ p.style.display = 'none'; return; }
+  renderStatsPanel();
+  p.style.display = 'block';
+}
+/* 伤害统计面板：本回合按植物分项 + 本回合总计 + 本局累计 */
+function renderStatsPanel(){
+  const list = document.getElementById('statsList');
+  const tot = document.getElementById('statsTotal');
+  const run = document.getElementById('statsRunTotal');
+  if (!list || !tot) return;
+  const keys = Object.keys(damageStats);
+  list.innerHTML = keys.length
+    ? keys.map(function(k){
+        return '<div class="stat-row"><span>' + k + ':</span><span>' + fmt(damageStats[k]) + '</span></div>';
+      }).join('')
+    : '<div class="stat-row"><span>本回合还没有伤害</span><span>-</span></div>';
+  tot.innerHTML = '<span>本回合总伤害:</span><span>' + fmt(totalDamage) + '</span>';
+  if (run) run.innerHTML = '<span>本局累计伤害:</span><span>' + fmt(runDamageTotal) + '</span>';
 }
 
 /* ===== 通用确认弹窗（选人 / 退出阵营复用） ===== */
@@ -181,7 +200,7 @@ const CODEX = [
     cat: '一、基础规则',
     items: [
       { name: '选人与开局', desc: [
-        '· 主界面先选五档难度（普通/困难/炼狱/进化/诅咒），可选植物数 3/3/3/4/5。',
+        '· 主界面先选五档难度（普通/困难/炼狱/进化/诅咒），可选植物数 3/3/3/4/5（训练模式固定 10 株）。\n· 所有难度：第 50 回合起僵尸血量底子 ×3（诅咒 200% → 600%）。',
         '· 选人界面顶部可按名字搜索；点植物会先弹确认框，确定才加入/移除。',
         '· 初始积分 2000、初始阳光 2000，阳光上限 15000。'
       ]},
@@ -197,8 +216,16 @@ const CODEX = [
         '· 两个词条都选完后，本局不再弹出词条选择。'
       ]},
       { name: '植物词条最佳选择', desc: [
-        '· 植物强化面板右侧有「保存最佳选择」「套用最佳选择」。',
-        '· 保存会把当前选择存入本地；套用会一键选上并可直接进入下一回合。'
+        '· 只有普通回合的结算页才有强化面板（速度/力量/生命），右侧带「保存最佳选择」「套用最佳选择」。',
+        '· 保存会把当前选择存入本地；套用会一键选上并可直接进入下一回合。',
+        '· 买词条的回合不出强化面板，选不了，只能进商店。'
+      ]},
+      { name: '商店（词条购买）', desc: [
+        '· 商店是整屏独立页：第 9 回合胜利后首次开放，第 10 回合不出，之后每 10 回合（20/30/40…）开放；每批随机陈列 6 件通用词条，花 1000 积分可刷新一批。',
+        '· 商店只能买、不能选加强：买词条的回合结算页不给速度/力量/生命强化，直接进商店；其他回合没有商店入口，正常选强化。',
+        '· 顶部左侧「统计数据」「设置」，右侧「第 N 回合」「积分」；词条两列并排，限购 1 次的买完变灰显示「已购」。',
+        '· 刷新商品是单独一条、放在所有词条上面；底部「进入下一回合」，买完直接走。',
+        '· 统计数据面板：本回合各来源伤害 + 本回合总伤害 + 本局累计伤害；本局累计回合切换不清零，重开才清零。'
       ]},
       { name: '刷怪规则', desc: [
         '· 数量随波次增长：50 波前 min(10, 3 + 回合数/2)，50 波后向 20 封顶（min(20, 回合数×0.4 + 10)）；场上僵尸总数硬上限 20 只，不再限制同种数量。',
@@ -283,13 +310,13 @@ const CODEX = [
       ]},
       { name: '超级冷寂毁灭菇', desc: [
         '· 面板：300 血 / 无普攻 / 不产阳光，种植也不消耗阳光；纯爆发 + 辅助。',
-        '· 记录：本局开局起，场上所有冰系植物实际打出的伤害都会累加进记录值（即使它还没种下也记）；记录跨回合全额继承、无折损、无上限，死亡后记录保留，下一回合新长出的植株继续继承。',
-        '· 触发：记录值 ≥10 万，且（僵尸进入自身约 60px 内 或 场上存在任意领袖）时锁定；锁定后蓄力 5 秒再爆发，蓄力期间植株被咬死也必定出手。不足 10 万就发呆。',
-        '· 爆发：全屏灰烬 = 记录值 ×3，并附带该灰烬 ×20% 的真实伤害；灰烬可吃冰冻增伤；放完记录清零。',
-        '· 联动：冷寂有「冰封千里」→ 灰烬伤害 +200%；有「悬冰百丈」→ 附带真伤 20% → 50%。',
+        '· 记录：本局开局起，场上所有冰系植物实际打出的伤害 × 转化率计入记录值（基础 50%，即使它还没种下也记）；记录跨回合全额继承、无折损、无上限，死亡后记录保留，下一回合新长出的植株继续继承。',
+        '· 触发：记录值须高于 100 万。自动：僵尸进入自身约 60px 内 或 场上存在任意领袖时自行锁定；手动：点这株植物可提前释放。锁定后蓄力 5 秒再爆发，蓄力期间植株被咬死也必定出手。',
+        '· 爆发：全屏伤害 = 记录值 ×3，其中 5% 走真实伤害、其余为灰烬（真伤不再额外叠加）；灰烬可吃冰冻增伤；放完记录清零。',
+        '· 联动：冷寂有「冰封千里」→ 灰烬伤害 +200%；有「悬冰百丈」→ 真伤占比 5% → 20%。',
         '· 优先索敌：锁定（血量 + 防具）最高的僵尸，并冰冻 1 秒。',
-        '· 亡语：全屏灰烬 = 50 万 + 全场僵尸最大血量总和 ×50%；不吃冰冻增伤。',
-        '· 专属「燃尽此身」（25000，限 10 次）：每次让冰系伤害计入记录值的效率 +10%（基础 100% → 买满 200%）。'
+        '· 亡语：全屏灰烬 = 100 万（吃力量加成）；不吃冰冻增伤。',
+        '· 专属「万霜归元」（25000，限 10 次）：每次让冰系伤害计入记录值的转化率 +5%（基础 50% → 买满 100%）。'
       ]},
       { name: '超级冷寂寒冰菇', desc: [
         '· 面板：300 血 / 1 秒一发 / 单发 600；索敌半径 260，溅射半径 75，溅射同伤害并挂寒冷。',
@@ -298,7 +325,7 @@ const CODEX = [
         '· 每 50 次攻击：寒冰毁灭菇爆发——全场 18000 灰烬伤害 + 全场冻结 3 秒。',
         '· 每 10 次攻击叠 1 层极寒之力（无上限）。',
         '· 极寒之力：每层伤害 +8%。',
-        '· 前 200 层：每层攻速 +5%、溅射范围 +5%。',
+        '· 前 200 层：每层攻速 +5%、溅射范围 +1px。',
         '· 每 10 层：溅射冻结值 +5。层数/加成显示在左侧面板。',
         '· 死亡：全场冻结 3 秒 + 36000 灰烬伤害（吃力量与极寒加伤）。',
         '· 专属「悬冰百丈」（20000）：购买立即 +100 层极寒之力（起手多 100 层）。',
@@ -308,7 +335,7 @@ const CODEX = [
         '· 面板：300 血 / 1.5 秒一组 / 4 发 / 单发 720。',
         '· 每次命中 +1 层蒜毒（基础上限 30 层）。满 5 层进入中毒：每秒 20 × 当前蒜毒层数，吃场上力量加成最高的那株毒系植物的力量，走普通结算（吃敌方减伤/护甲）。',
         '· 蒜毒满 30 层后，每只僵尸单独计受击：每再受击 20 次召唤一个毒瘴，召完该僵尸计数清零；余烬弹追加的 400 × 层数不计入受击。',
-        '· 毒瘴：初始 1 层、半径 50px，每多 1 层 +5px（上限 400px）；每 1.5 秒结算一次，伤害 = 30 × 层数 + 0.8 × 场上毒系单发伤害最高者的伤害；目标带余烬再 ×1.2；范围内没有僵尸立即消失。',
+        '· 毒瘴：初始 1 层、半径 50px，每多 1 层 +5px（上限 200px）；每 1.5 秒结算一次，伤害 = 30 × 层数 + 0.8 × 场上毒系单发伤害最高者的伤害；目标带余烬再 ×1.2；范围内没有僵尸立即消失。',
         '· 毒瘴最多同时 2 个：满 2 个时新瘴并入最近的一个（层数不变、半径 +50）；距已有毒瘴 120px 内则并入（层数不变、半径 +20）。'
       ]},
       { name: '坍缩玉米投手', desc: [
@@ -334,6 +361,16 @@ const CODEX = [
         '· 面板：300 血 / 2 秒一组 / 4 发 / 单发 800，普通机枪开火模板。',
         '· 新特性「击退」：基础 5% 概率把命中的非免疫僵尸沿子弹方向往后推 10px（不直接击杀）；被推出屏幕的僵尸直接抹除、不参与死亡结算；领袖默认免疫击退。',
         '· 铁豆为灰银色（#b8bcc4）；场上存在铁豆机枪射手或铁豆超级机枪射手时，商店才刷出专属词条「重击」。'
+      ]},
+      { name: '究极毁灭机枪射手', desc: [
+        '· 面板：300 血 / 2 秒一组 / 4 发 / 单发 800（毁灭机枪 400 的两倍）。',
+        '· 大毁灭菇子弹：每第 16 发（第 4 组末发）替换成一颗 5000 大弹（毁灭机枪大弹 2500 的两倍），溅射半径 100（爆裂弹头 ×1.5=150），溅射伤害与子弹相同。',
+        '· 代价：打完大弹清空当前弹组并休息 4 秒（战术充能减到 2 秒）。',
+        '· 余烬弹：命中挂 3 秒余烬标记——寒冷目标本次 ×4（绝对零度 ×16）并追加冻结 1 秒；红温目标本次伤害改成等量红温爆炸（半径 100，不伤主目标）；带蒜毒目标追加 400 × 蒜毒层数。',
+        '· 余烬标记期间：寒冷减速再 +10%（0.75→0.725）、红温增伤 1.6→1.7、毒瘴伤害 +20%。',
+        '· 对护甲层伤害 ×1.5（替代「穿透二类防具」）。',
+        '· 专属「枕戈待旦」（10000）：打完大弹不休息，继续下一组。',
+        '· 专属「核能威慑」（10000）：大弹提前到每第 4 发一颗。'
       ]}
     ]
   },
@@ -348,7 +385,7 @@ const CODEX = [
       ]},
       { name: '超级机枪射手', desc: [
         '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 800。',
-        '· 大招子弹随机四选一：普通 / 魅惑 / 火焰 / 寒冰。'
+        '· 大招子弹随机四选一：普通 / 魅惑 / 火焰 / 寒冰；其中火焰弹 50% 紫弹（80）/ 50% 黄弹（40）。'
       ]},
       { name: '寒冰超级机枪射手', desc: [
         '· 面板：300 血 / 2 秒一组 / 6 发 / 单发 160，每发带冰冻；大招连发冰弹。'
@@ -371,7 +408,7 @@ const CODEX = [
       ]},
       { name: '火焰超级机枪', desc: [
         '· 面板：300 血 / 2 秒一组 / 6 发。取消溅射 AOE，伤害类型改为灰烬。',
-        '· 每发 25% 紫火 3600、75% 黄火 1200；大招连发火焰弹（ult_fire）。',
+        '· 每发 25% 紫火 3600、75% 黄火 1200；大招火焰弹同样按此概率出紫火 / 黄火。',
         '· 命中同样 +1 层燃烧；「紫焰倾泻」对本植物同样生效（4 次买满 → 100% 紫火）。'
       ]},
       { name: '铁豆超级机枪射手', desc: [
@@ -383,30 +420,18 @@ const CODEX = [
   },
 
   {
-    cat: '三·五、融合究极植物',
-    items: [
-      { name: '究极毁灭机枪射手', desc: [
-        '· 面板：300 血 / 2 秒一组 / 4 发 / 单发 800（毁灭机枪 400 的两倍）。',
-        '· 大毁灭菇子弹：每第 16 发（第 4 组末发）替换成一颗 5000 大弹（毁灭机枪大弹 2500 的两倍），溅射半径 100（爆裂弹头 ×1.5=150），溅射伤害与子弹相同。',
-        '· 代价：打完大弹清空当前弹组并休息 4 秒（战术充能减到 2 秒）。',
-        '· 余烬弹：命中挂 3 秒余烬标记——寒冷目标本次 ×4（绝对零度 ×16）并追加冻结 1 秒；红温目标本次伤害改成等量红温爆炸（半径 100，不伤主目标）；带蒜毒目标追加 400 × 蒜毒层数。',
-        '· 余烬标记期间：寒冷减速再 +10%（0.75→0.725）、红温增伤 1.6→1.7、毒瘴伤害 +20%。',
-        '· 对护甲层伤害 ×1.5（替代「穿透二类防具」）。',
-        '· 专属「枕戈待旦」（10000）：打完大弹不休息，继续下一组。',
-        '· 专属「核能威慑」（10000）：大弹提前到每第 4 发一颗。'
-      ]}
-    ]
-  },
-
-  {
     cat: '四、防御与特殊植物',
     items: [
-      { name: '黑曜石坚果', desc: ['· 24000 血，每次受击最多吃 1000；每 15 秒回 1500 + 最大血量 10%。'] },
+      { name: '黑曜石高坚果', desc: [
+        '· 128000 血，每次受击最多吃 1000；每 15 秒回 1500 + 最大血量 10%。',
+        '· 专属「世纪之盾」（30000）：自身血量 ×4；自身 50% 减伤，其他植物 20% 减伤。',
+        '· 专属「黑曜护体」（30000）：限伤 1000 → 100（每次受击最多吃 100），每 3 秒额外回复 5% 最大血量（禁疗时也不回）。'
+      ] },
       { name: '玄钢坚果', desc: ['· 16000 血，每次受击最多吃 1000；每 15 秒回 1500；被啃时反伤 10% × 力量层。'] },
       { name: '曜辰坚果（金蛋）', desc: [
         '· 20000 血，限伤 1000，不会被一口秒杀；护盾叠加显示在血条下方。',
         '· 护盾减少一半时触发回溯：回滚到最近 4 秒前的血量 + 护盾快照，触发后进 10 秒冷却。',
-        '· 开洞瞬间获得 16000 护盾；黑洞生成在正前方朝僵尸一侧，可吸收僵尸方子弹，坍缩伤害吃召唤植物的力量加成。'
+        '· 开洞瞬间获得 16000 护盾；黑洞朝最近的僵尸生成（方向吸附到正上 / 正下 / 正左 / 正右，洞心在植株边缘外 60px），可吸收僵尸方子弹，坍缩伤害吃召唤植物的力量加成。'
       ]},
       { name: '玄钢地刺', desc: ['· 8000 血，限伤 50；只被砸击型（巨人这类）打到，普通啃咬与子弹打不到；每 0.5 秒对同格僵尸造成 2 次 600 × 力量；离开本格挂 4 秒流血。'] },
       { name: '堡垒坚果', desc: ['· 64000 血，无任何限伤，纯肉盾防御，无额外机制。'] },
@@ -423,6 +448,8 @@ const CODEX = [
       ]},
       { name: '超级魅惑菇', desc: [
         '· 召唤系植物（非射手）：每 8 秒从菇所在位置召唤一波，每波随机 3~9 只，可重复召唤、无上限；召唤间隔与开火间隔同一套倍率（速度词条 + 基因攻速 1.15^层），最快封顶 2 秒一波，不会越点越快。',
+        '· 专属「急速出发」（20000）：召唤间隔下限 2000ms → 500ms（只是降低下限）。',
+        '· 专属「大军压境」（40000）：出场立即召唤一次铁豆小组（8 只魅惑机枪黑橄榄），血量 ×3、速度 ×2；此后每次召唤僵尸都额外再召一次铁豆小组。',
         '· 召唤单位半径 10，朝僵尸方移动作战，没有存在时间、活到被打死；血量 = 同模型敌方僵尸的 1/10 并随回合成长，吃超级魅惑菇的力量加成，特性同原僵尸阵营。',
         '· 召唤池加权：黑橄榄僵尸 25%、黑橄榄高坚果 20%、自爆小丑僵尸 20%、黑机枪橄榄僵尸 20%、红眼巨人 15%；领袖、副将不进池；不可融合。'
       ]}
@@ -442,10 +469,11 @@ const CODEX = [
       { name: '爆裂弹头　12000（限 1 次）', desc: ['· 所有爆炸半径 ×1.5，溅射不再衰减。'] },
       { name: '基因重组　10000（限 2 层）', desc: ['· 每层间隔 ÷1.15、伤害 ×1.2。'] },
       { name: '死神之镰　50000（限 1 次）', desc: ['· 本体血量 ≤10% 直接斩杀；黑将军免疫。'] },
+      { name: '真正的毁灭菇　40000（限 1 次）', desc: ['· 所有毁灭类子弹伤害 ×4，并转为灰烬伤害。'] },
       { name: '精确打击　25000（限 1 次）', desc: ['· 购买后在设置里解锁「大招弹道」切换：散射（默认，±10° 随机发散）/ 直射（整束直瞄最近僵尸，子弹数量与散射一致，只改角度不增减发数）；普通子弹仍各打各的。'] },
       { name: '魅惑精通　8000（限 10 层）', desc: ['· 魅惑召唤基础概率 5%，每层 +5%，封顶 50%；对魅惑机枪与魅惑超级机枪的召唤同时生效。'] },
       { name: '积分暴涨　2000（前 5 轮随机）', desc: ['· 每回合积分 +500%，第 10 轮后每轮 -10%，保底每轮 100。'] },
-      { name: '冰萃火炼　25000', desc: ['· 黑曜石坚果、玄钢坚果、玄钢地刺、黑曜石堡垒坚果受到的伤害全部 ÷2。'] },
+      { name: '冰萃火炼　25000', desc: ['· 黑曜石高坚果、玄钢坚果、玄钢地刺、黑曜石堡垒坚果受到的伤害全部 ÷2。'] },
       { name: '百步穿杨　25000', desc: [
         '· 赤焰类子弹无限穿透：撞到僵尸就打、子弹不消失，一路穿到底。',
         '· 死亡红温连环尸爆伤害 ×20（2000 → 40000）。',
@@ -467,7 +495,7 @@ const CODEX = [
       { name: '气温骤降　500（10 层）', desc: ['· 寒冰超级专属：每层冰冻阈值 -15，共 10 层。'] },
       { name: '绝对零度　20000', desc: ['· 寒冰超级专属：冻结中冰伤 ×16（无则 ×4）；偶数次冰冻引爆半径 100 内 5000 × 力量真伤。'] },
       { name: '爆炸轰鸣　15000（4 层）', desc: ['· 毁灭超级专属，每层大弹间隔 -2，满 4 层每发都是大弹。'] },
-      { name: '力大砖飞　30000', desc: ['· 樱桃系爆炸伤害 ×4。'] },
+      { name: '力大砖飞　35000', desc: ['· 只在「樱桃机枪」在场时商店刷出。', '· 所有樱桃类伤害 ×10，并转为灰烬伤害。'] },
       { name: '大哥荣耀　25000', desc: ['· 超级机枪射手、赤焰超级可用；大招概率 +23%，伤害全部 ×3。'] },
       { name: '人造太阳　15000', desc: ['· 太阳/月亮召唤需求 30→15 发；太阳伤害 ×4、月亮回血 ×3。'] },
       { name: '金光闪闪　20000', desc: ['· 太阳伤害 ×2、月亮回血 ×2，可与人造太阳叠加。'] },
@@ -495,7 +523,7 @@ const CODEX = [
         '· 大弹从每第 16 发提前到每第 4 发；与枕戈待旦同时购买时，4 发一组 = 每组末发都是 5000 大弹。'
       ]},
       { name: '悬冰百丈　20000（超级冷寂寒冰菇）', desc: [
-        '· 购买瞬间极寒之力 +100 层：伤害 +800%，攻速 +500%，溅射范围 +500%（75→450px）。'
+        '· 购买瞬间极寒之力 +100 层：伤害 +800%，攻速 +500%，溅射范围 +100px（75→175px）。'
       ]},
       { name: '冰封千里　25000（超级冷寂寒冰菇）', desc: [
         '· 索敌半径 260px 改为全屏，能看到就冻到。'
@@ -615,7 +643,7 @@ const CODEX = [
         '· 毒系每次命中 +1 层蒜毒（基础上限 30，蒜毒骤发 I 60 / II 无上限）。',
         '· 满 5 层进中毒：每秒 20 × 当前层数，吃场上力量最高毒系植物的力量，走普通结算。',
         '· 满 30 层后每只僵尸单独计受击，每 20 次召一个毒瘴（召完清零）。',
-        '· 毒瘴：初始 1 层 / 半径 50，每层 +5px（上限 400）；1.5 秒一跳，伤害 = 30 × 层数 + 0.8 × 最高毒系单发伤害，余烬 ×1.2；无僵尸立即消失；上限 2 个（毒瘴缠身 3 个）。'
+        '· 毒瘴：初始 1 层 / 半径 50，每层 +5px（上限 200）；1.5 秒一跳，伤害 = 30 × 层数 + 0.8 × 最高毒系单发伤害，余烬 ×1.2；无僵尸立即消失；上限 2 个（毒瘴缠身 3 个）。'
       ]},
       { name: '蚀心瘴记 / 瘴印', desc: [
         '· 瘴记：每秒按层数流失最大生命，非真伤吃减伤；焚心蚀骨提到 3%/层并附加禁疗反噬。',
@@ -711,23 +739,27 @@ const CHANGELOG = {
     ['E. 出怪上限改为波次公式', '删除「同种僵尸最多 4 只」的重抽；50 波前最多 min(10, 3 + 回合数/2)，50 波后向 20 封顶 min(20, 回合数×0.4 + 10)，总数硬上限 20 只保留。'],
     ['F. 固定领袖与领袖池', '第 10 回合起逢 10 倍数回合固定出领袖：基础 1 只、每多 10 回合上限 +1、封顶 3 只，从领袖池（黑曜石领袖 / 机枪黑橄榄将军 / 金鸡游艇国王 / 舞王巡演车）随机；50 波后 2% 概率随机 1~2 只的逻辑原样保留。'],
     ['N. 新增领袖·舞王巡演车', '64000 血 + 异类防具 32000，碾压伤害 2000、移速 60 像素/秒（吃速度倍率），遇防碾压植物被顶回 50px 不硬碾。在场光环：全屏僵尸免疫寒冷冻结并额外 +20% 减伤；自身词条「合金舞台」自带 60% 减伤。黑曜石巨人场地内合金舞台 60%÷10=6%、光环 20%÷10=2%，与巨人 90% 叠加；僵尸方所有减伤来源合计封顶 99%。免疫魅惑/吞噬/灰烬斩杀/击退/黄油定身/寒冷/红温/蒜毒；本版本暂不召唤伴舞。'],
-    ['G. 方向规则', '所有投掷单位一律朝植物方投出；曜辰坚果金蛋开洞把黑洞放在其正前方、朝僵尸一侧。'],
-    ['H. 曜辰坚果金蛋修订', '旧濒死回溯（回半血 +1 倍盾）替换为护盾减少一半时触发：回滚到最近 4 秒前的血量 + 护盾快照，触发后进 10 秒冷却（持续记录 4 秒滚动历史）；护盾叠加显示在血条上；开洞瞬间获得 16000 护盾；黑洞可吸收僵尸方子弹；黑洞伤害/效果吃召唤植物力量加成 powerMult；明确不做黑洞爆炸回血与超额衰减。'],
+    ['G. 方向规则', '所有投掷单位一律朝植物方投出；曜辰坚果金蛋开洞时，黑洞跟随最近的僵尸，朝它的方向吸附到正上 / 正下 / 正左 / 正右，洞心放在植株边缘外 60px。'],
+    ['H. 曜辰坚果金蛋修订', '旧濒死回溯（回半血 +1 倍盾）替换为护盾减少一半时触发：回滚到最近 4 秒前的血量 + 护盾快照，触发后进 10 秒冷却（持续记录 4 秒滚动历史）；护盾叠加显示在血条上；开洞瞬间获得 16000 护盾；黑洞可吸收僵尸方子弹；黑洞伤害/效果吃召唤植物力量加成 powerMult；金蛋·无尽贪婪：坍缩后按黑洞造成伤害 50% 回盾、单次上限 50000；明确不做超额衰减。'],
     ['I. 玄钢地刺受击规则', '玄钢地刺只被砸击型（巨人这类）打到，普通啃咬与子弹打不到；限伤改为 50。'],
     ['J. 新增前排植物', '堡垒坚果：64000 血、无限伤、纯肉盾无机制；黑曜石堡垒坚果：96000 血、限伤 800，每 15 秒回最大血量 10% + 2500，受击记录敌方原始伤害（过限伤/减伤前），下次受击先反弹记录值再记新值，无词条时记录值÷场上僵尸总数平分全屏，吃红温全局加伤，非真实伤害、过敌方减伤。'],
-    ['K. 新增植物词条', '冰萃火炼（25000）：黑曜石坚果、玄钢坚果、玄钢地刺、黑曜石堡垒坚果受到的伤害全部 ÷2；连锁玄营（25000）：黑曜石堡垒坚果反伤不再平均分摊，每个僵尸都吃完整记录值，先叠红温等全局加伤、最后 ×2，非真实伤害、过敌方减伤。'],
+    ['K. 新增植物词条', '冰萃火炼（25000）：黑曜石高坚果、玄钢坚果、玄钢地刺、黑曜石堡垒坚果受到的伤害全部 ÷2；连锁玄营（25000）：黑曜石堡垒坚果反伤不再平均分摊，每个僵尸都吃完整记录值，先叠红温等全局加伤、最后 ×2，非真实伤害、过敌方减伤。'],
     ['L. 图鉴与公告补全', 'CODEX 图鉴补全新僵尸、两位新领袖、闪避/整装待发词条、两株前排植物、冰萃火炼/连锁玄营词条与全部规则说明；本公告即为本版 A–U 改动总览。'],
-    ['M. 平衡与体验修订', '难度开局底子：普通/困难 移速×1.1、伤害×1.2、血量×1.2；炼狱/进化 ×1.3/×1.4/×1.6；诅咒 ×1.5/×1.8/×2.0（移速+50%、伤害+80%、血量+100%）。大哥荣耀改为大招概率 +23%、不再乘 3，伤害仍 ×3。铁豆击退距离 20px→10px。究极小鬼国王逃跑移速改为普通僵尸 2 倍，免疫击退，逃出场外在生成点重生满血金鸡游艇国王。超级魅惑菇召唤间隔改吃速度词条与基因攻速，最快 2 秒一波。魅惑僵尸不再享受敌方群体减伤与护甲加成。黑将军标为免疫击退。设置改为全屏独立页、打开即暂停。黑曜石堡垒坚果面板显示当前记录值。第 200 回合后回合积分不再增加。'],
+    ['M. 平衡与体验修订', '难度开局底子：普通/困难 移速×1.1、伤害×1.2、血量×1.2；炼狱/进化 ×1.3/×1.4/×1.6；诅咒 ×1.5/×1.8/×2.0（移速+50%、伤害+80%、血量+100%）；所有难度第 50 回合起僵尸血量底子再 ×3（200%→600%）。大哥荣耀改为大招概率 +23%、不再乘 3，伤害仍 ×3。铁豆击退距离 20px→10px。究极小鬼国王逃跑移速改为普通僵尸 2 倍，免疫击退，逃出场外在生成点重生满血金鸡游艇国王。超级魅惑菇召唤间隔改吃速度词条与基因攻速，最快 2 秒一波。魅惑僵尸不再享受敌方群体减伤与护甲加成。黑将军标为免疫击退。设置改为全屏独立页、打开即暂停。黑曜石堡垒坚果面板显示当前记录值。第 200 回合后回合积分不再增加。'],
     ['O. 新增融合究极植物·究极毁灭机枪射手', '300 血 / 2 秒一组 / 4 发 / 单发 800（毁灭机枪两倍）；每第 16 发换 5000 大毁灭菇子弹（毁灭机枪大弹两倍），溅射半径 100，打完休息 4 秒（战术充能 2 秒）。余烬弹：命中挂 3 秒余烬，寒冷目标本次 ×4/绝对零度 ×16 并追加冻结 1 秒，红温目标本次转等量红温爆炸（半径 100 不伤主目标），蒜毒目标追加 400×层数；对护甲伤害 ×1.5。词条枕戈待旦（10000）大弹后不休息、核能威慑（10000）每第 4 发即大弹。'],
-    ['P. 新增普通植物·超级冷寂寒冰菇', '300 血 / 1 秒一发 / 单发 600；索敌 260，溅射 75（同伤害+寒冷）；直击冻结 2 秒，每次命中 +30 冻结值并挂 5 秒减速；吃绝对零度（冻结中 ×16、偶数次冰冻引爆 5000 真伤）。每 10 次攻击叠 1 层极寒之力（无上限）；每 50 次攻击触发寒冰毁灭菇爆发：全场 18000 灰烬 + 冻结 3 秒。极寒之力每层 +8% 伤害、前 200 层每层 +5% 攻速 +5% 溅射范围、每 10 层溅射冻结值 +5；死亡全场冻结 3 秒 + 36000 灰烬；层数与加成显示在左侧面板。词条悬冰百丈（20000）起手 +100 层、冰封千里（25000）索敌全屏。'],
+    ['P. 新增普通植物·超级冷寂寒冰菇', '300 血 / 1 秒一发 / 单发 600；索敌 260，溅射 75（同伤害+寒冷）；直击冻结 2 秒，每次命中 +30 冻结值并挂 5 秒减速；吃绝对零度（冻结中 ×16、偶数次冰冻引爆 5000 真伤）。每 10 次攻击叠 1 层极寒之力（无上限）；每 50 次攻击触发寒冰毁灭菇爆发：全场 18000 灰烬 + 冻结 3 秒。极寒之力每层 +8% 伤害、前 200 层每层 +5% 攻速、溅射范围 +1px、每 10 层溅射冻结值 +5；死亡全场冻结 3 秒 + 36000 灰烬；层数与加成显示在左侧面板。词条悬冰百丈（20000）起手 +100 层、冰封千里（25000）索敌全屏。'],
     ['Q. 卷涡弩炮双专属词条', '狂澜万丈（30000）：命中螺旋 0.02→0.01 秒一跳、单跳 100→500；千涡穿阵（30000）：本体间隔 3→1.5 秒、每次出手 50% 二连发、穿透上限 3→无限。'],
     ['R. 僵尸数值修订', '舞王巡演车碾压伤害 5000→2000；究极小鬼国王逃跑移速 1→2 倍（图鉴与公告同步）。'],
     ['S. 新增冰系辅助植物·霜印冰蕊', '300 血 / 0.8 秒一发 / 单发 150，冰系子弹。命中主目标 +1 层霜印（12 秒），周围 80px 敌人各 +1 层；目标冻结时再 +2 层并刷新。霜印每层让目标受到的冰系伤害 +15%，基础上限 6 层，只放大冰系伤害（物理/火焰/毒/灰烬不吃）；死亡全场 +2 层。词条霜印无涯（20000）层数无上限、透骨霜寒（20000）每层 15%→50%。'],
-    ['T. 新增冰系爆发植物·超级冷寂毁灭菇', '300 血 / 无普攻 / 不产阳光且种植不耗阳光。本局开局起记录全场冰系植物实际打出的伤害（未种下也记），记录跨回合全额继承、无折损无上限、死亡保留并由下一株继承。记录 ≥10 万且（僵尸进入约 60px 内 或 场上有任意领袖）时锁定，锁定后蓄力 5 秒再爆发（期间植株死亡也必定出手）：全屏灰烬 = 记录 ×3，附带该灰烬 ×20% 真伤；灰烬吃冰冻增伤；放完记录清零。冷寂「冰封千里」→灰烬 +200%，「悬冰百丈」→真伤 20%→50%。优先锁定（血量+防具）最高的僵尸并冰冻 1 秒。亡语：全屏灰烬 = 50 万 + 全场僵尸最大血量总和 ×50%。专属「燃尽此身」（25000，限 10 次）：每次冰系伤害计入记录值的效率 +10%，买满 100%→200%。'],
+    ['T. 新增冰系爆发植物·超级冷寂毁灭菇', '300 血 / 无普攻 / 不产阳光且种植不耗阳光。本局开局起记录全场冰系植物实际打出的伤害（未种下也记），记录跨回合全额继承、无折损无上限、死亡保留并由下一株继承。记录高于 100 万后：贴脸 60px 内或场上有领袖会自动释放，也可手动点击植株提前释放；锁定后蓄力 5 秒再爆发（期间植株死亡也必定出手）：全屏伤害 = 记录 ×3，其中 5% 走真伤、其余为灰烬（真伤不再额外叠加）；灰烬吃冰冻增伤；放完记录清零。冷寂「冰封千里」→灰烬 +200%，「悬冰百丈」→真伤 5%→20%。优先锁定（血量+防具）最高的僵尸并冰冻 1 秒。亡语：全屏灰烬 = 100 万（吃力量加成）。专属「万霜归元」（25000，限 10 次）：每次冰系伤害计入记录值的转化率 +5%，基础 50%、买满 100%。真伤改为从灰烬里切出 5%（悬冰百丈 20%），不再额外叠加。'],
     ['U. 平衡调整', '铁豆不再击退训练假人。月亮神改为每秒回复：基础 4000，吃 50% 植物力量；金光 ×2、人造太阳 ×3、场上有太阳 ×2、半血 ×3 照旧；最后每株再加全场植物最大血量总和 ×1%。超级冷寂寒冰菇的寒冰毁灭菇爆发触发次数 60→50 次。'],
-    ['V. 蒜毒与毒瘴重做', '毒系每次命中 +1 层蒜毒（基础上限 30）：满 5 层进中毒，每秒 20 × 层数，吃场上力量最高的毒系植物的力量；满 30 层后每只僵尸单独计受击，每 20 次召一个毒瘴、召完清零（余烬弹追加伤害不算受击）。毒瘴改为：初始 1 层 / 半径 50px，每层 +5px、上限 400px；每 1.5 秒结算 30 × 层数 + 0.8 × 场上毒系单发伤害最高者的伤害，余烬目标 ×1.2；满 2 个时新瘴并入最近一个（层数不变、半径 +50），120px 内并入（层数不变、半径 +20）；取消每秒 +30px 膨胀与旧的 (1+0.6×毒力量层)。'],
+    ['V. 蒜毒与毒瘴重做', '毒系每次命中 +1 层蒜毒（基础上限 30）：满 5 层进中毒，每秒 20 × 层数，吃场上力量最高的毒系植物的力量；满 30 层后每只僵尸单独计受击，每 20 次召一个毒瘴、召完清零（余烬弹追加伤害不算受击）。毒瘴改为：初始 1 层 / 半径 50px，每层 +5px、上限 200px；每 1.5 秒结算 30 × 层数 + 0.8 × 场上毒系单发伤害最高者的伤害，余烬目标 ×1.2；满 2 个时新瘴并入最近一个（层数不变、半径 +50），120px 内并入（层数不变、半径 +20）；取消每秒 +30px 膨胀与旧的 (1+0.6×毒力量层)。'],
     ['W. 赤焰类新词条 + 火焰机枪改造', '新通用词条「百步穿杨」（25000）：赤焰弹无限穿透、死亡红温尸爆 ×20、火焰类子弹也附加红温；「烈火燎原」（30000）：任意攻击命中红温僵尸立刻触发同款红温爆炸，红温增伤 60%→660%。火焰机枪取消溅射 AOE、伤害改灰烬：75% 紫火 3200 / 25% 黄火 800；火焰超级机枪 25% 紫火 3600 / 75% 黄火 1200；专属「紫焰倾泻」（30000，限 4 次）每次紫火概率 +20%、买满 100%。新增燃烧：紫火/黄火命中 +1 层（上限 10、永久），每层受伤 +2%，红温时每层 ×10（双赤焰词条 ×40），被冰弹清空。'],
-    ['X. 新毒系专属词条', '「蒜毒骤发」两级：I 30000（蒜毒上限 30→60）、II 100000（无上限）；「毒瘴缠身」30000：毒瘴结算 1.5 秒→0.5 秒、伤害 ×2、场上上限 2→3。']
+    ['Y. 新词条批', '力大砖飞改 35000 且只在樱桃机枪在场时刷出：所有樱桃类伤害 ×10 并转灰烬；新增通用词条「真正的毁灭菇」40000：所有毁灭类子弹 ×4 并转灰烬；超级魅惑菇新增「急速出发」20000（召唤间隔下限 2 秒→0.5 秒）与「大军压境」40000（出场召一次铁豆小组：8 只魅惑机枪黑橄榄，血量 ×3、速度 ×2，此后每次召唤额外再召一次）；黑曜石高坚果血量 24000→128000，新增「世纪之盾」30000（自身血量 ×4、自身 50% 减伤、其他植物 20% 减伤）与「黑曜护体」30000（限伤 1000→100、每 3 秒回 5% 最大血量）。金蛋·无尽贪婪补上坍缩回盾：黑洞造成伤害 50%、单次上限 50000。'],
+    ['X. 新毒系专属词条', '「蒜毒骤发」两级：I 30000（蒜毒上限 30→60）、II 100000（无上限）；「毒瘴缠身」30000：毒瘴结算 1.5 秒→0.5 秒、伤害 ×2、场上上限 2→3。'],
+    ['Z. 商店改版与回合规则', '商店改为整屏独立页：第 9 回合首开、第 10 回合不出、之后每 10 回合开放；买词条的回合不再给加强选择（速度/力量/生命），其他回合没有商店入口、照常选。商店顶部左侧「统计数据」「设置」，右侧「第 N 回合 / 积分」；词条两列并排，刷新商品（1000 积分）单独一条放在最上面；底部「进入下一回合」，买完直接进下一回合，出现规则与原来完全一致。'],
+    ['AA. 伤害统计面板', '新增本局累计伤害：面板显示本回合各来源伤害 + 本回合总伤害 + 本局累计伤害，回合切换不清零、重开清零；商店左上角「统计数据」可直接查看，进商店、关商店、开设置时自动收起。'],
+    ['AB. 植物贴图上线', '28 株植物接入立绘贴图（1024 透明底）：毁灭机枪、樱桃机枪、超级机枪、魅惑机枪、火焰机枪、寒冰机枪、寒冰/樱桃/毁灭/火焰/铁豆/蒜毒超级机枪、太阳神、月亮神、坍缩玉米、曜辰坚果、玄钢地刺、玄钢坚果、毒机枪、魅惑大哥、铁豆机枪、超级魅惑菇、堡垒坚果、黑曜石高坚果、黑曜石堡垒坚果、究极毁灭机枪、超级冷寂寒冰菇、超级冷寂毁灭菇。贴图按植株半径 3 倍居中绘制，判定圈与数值不变；赤焰机枪、赤焰超级机枪、蚀心瘴草、卷涡弩炮、霜印冰蕊暂无色稿，继续用色块加简称显示。']
   ]
 };
 
@@ -765,7 +797,7 @@ const PLANT_TEMPLATES = {
   destroyer:      { name:'毁灭机枪', color:'#5a2a8a', glow:'#c080ff', hp:300,  groupTime:2000, count:4, damage:400, hasBigShot:true, r:PLANT_R },
   cherry:         { name:'樱桃机枪', color:'#a02020', glow:'#ff6060', hp:300,  groupTime:2000, count:4, damage:600, aoe:true, r:PLANT_R },
   super:          { name:'超级机枪射手', color:'#2a6a2a', glow:'#80ff80', hp:300, groupTime:2000, count:6, damage:800, hasUlt:true, r:PLANT_R },
-  obsidian:       { name:'黑曜石坚果', color:'#333333', glow:'#888888', hp:24000, groupTime:0, count:0, damage:0, isDefense:true, limitDmg:1000, regen:1500, r:DEF_R },
+  obsidian:       { name:'黑曜石高坚果', color:'#333333', glow:'#888888', hp:128000, groupTime:0, count:0, damage:0, isDefense:true, limitDmg:1000, regen:1500, r:DEF_R },
   charm:          { name:'魅惑机枪', color:'#d050a0', glow:'#ff90d0', hp:300, groupTime:1500, count:4, damage:800, hasCharm:true, r:PLANT_R },
   fire:           { name:'火焰机枪', color:'#d06020', glow:'#ffa060', hp:300, groupTime:1500, count:4, damage:120, hasFire:true, r:PLANT_R },
   ice:            { name:'寒冰机枪', color:'#2060d0', glow:'#60a0ff', hp:300, groupTime:1500, count:4, damage:320, hasIce:true, r:PLANT_R },
@@ -797,6 +829,64 @@ yaochen:        { name:'曜辰坚果', color:'#404060', glow:'#8080ff', hp:20000
   frostmark:      { name:'霜印冰蕊', color:'#3a6a9a', glow:'#90d0ff', hp:300, groupTime:800, count:1, damage:150, hasIce:true, frostMark:true, r:PLANT_R },
   cold_doom:      { name:'超级冷寂毁灭菇', short:'冷毁', color:'#123a5a', glow:'#b0e8ff', hp:300, groupTime:0, count:0, damage:0, superDoom:true, r:PLANT_R }
 };
+
+
+/* ==================== 植物贴图（有图用图，没图回退色块） ==================== */
+/* 贴图文件名：解压后放在 index.html 同级目录即可 */
+const PLANT_SPRITE_FILES = {
+  destroyer:        '毁灭机枪_官方配色_1024.png',
+  cherry:           '樱桃机枪_官方_1024.png',
+  super:            '超级机枪_官方_1024.png',
+  obsidian:         '黑曜石高坚果_1024.png',
+  charm:            '魅惑机枪_官方_1024.png',
+  fire:             '火焰机枪_官方_1024.png',
+  ice:              '寒冰机枪_官方_1024.png',
+  ice_super:        '寒冰大哥_官方_1024.png',
+  cherry_super:     '樱桃超级机枪_新立绘_1024.png',
+  destroyer_super:  '毁灭超级机枪_新立绘_1024.png',
+  fire_super:       '火焰超级机枪_新立绘_1024.png',
+  iron_gunner_super:'铁豆超级机枪_新立绘_1024.png',
+  sun_god:          '究极太阳神卷心菜_官方_1024.png',
+  moon_god:         '究极月亮神卷心菜_官方_1024.png',
+  corn:             '究极超时空玉米_官方_1024.png',
+  yaochen:          '究极超时空坚果_官方_1024.png',
+  spike:            '玄钢地刺_官方_1024.png',
+  steel_nut:        '玄钢坚果_官方_1024.png',
+  poison:           '蒜毒机枪_官方_1024.png',
+  poison_super:     '蒜毒大哥_官方配色_1024.png',
+  charm_super:      '魅惑大哥_官方_1024.png',
+  iron_gunner:      '铁豆机枪_原版配色_血迹_1024.png',
+  super_charm_shroom:'魅帝菇_官方_1024.png',
+  fortress_nut:     '堡垒坚果_官方_1024.png',
+  obsidian_fortress:'黑曜石堡垒坚果_1024.png',
+  doom_gatling:     '究极毁灭机枪_官方_1024.png',
+  avalanche:        '超寒_官方_1024.png',
+  cold_doom:        '冷毁_官方_1024.png'
+};
+
+/* 兼容三种放法：sprites 文件夹 / 解压出来的中文文件夹 / 中文文件夹里再套一层 sprites */
+const SPRITE_DIRS = ['sprites/', '植物贴图_sprites_28张/', '植物贴图_sprites_28张/sprites/'];
+
+const PLANT_SPRITES = {};
+Object.keys(PLANT_SPRITE_FILES).forEach(function(k){
+  PLANT_SPRITES[k] = null;
+  const file = PLANT_SPRITE_FILES[k];
+  SPRITE_DIRS.forEach(function(dir){
+    const img = new Image();
+    img.onload = function(){
+      /* 谁先加载成功用谁，已经有一张能用的就不覆盖 */
+      if (!(PLANT_SPRITES[k] && PLANT_SPRITES[k].naturalWidth > 0)) PLANT_SPRITES[k] = img;
+    };
+    img.src = encodeURI(dir + file);
+  });
+});
+
+/* 取可用贴图：加载完成且尺寸正常才用，否则返回 null 走色块 */
+function plantSprite(key){
+  const img = PLANT_SPRITES[key];
+  if (img && img.complete && img.naturalWidth > 0) return img;
+  return null;
+}
 
 /* ==================== 僵尸模板 ==================== */
 const ZOMBIE_TEMPLATES = {
@@ -839,6 +929,7 @@ let selectedRoles = [];
 let buffs = {};
 let pendingBuffs = [];
 let damageStats = {}, totalDamage = 0;
+let runDamageTotal = 0;   /* 本局（整场从开局到现在）累计打出的伤害，回合切换不清零，重开才清零 */
 let statsDirty = true;   /* 伤害统计面板脏标记：仅数值变化时才重绘 DOM，避免每帧 innerHTML 重排卡顿 */
 let score = 2000, sun = 2000;
 
@@ -848,7 +939,7 @@ let score = 2000, sun = 2000;
    biteGrow：啃咬线性成长系数（啃咬 = 基础 ×(1+biteGrow×(回合-1))）
    reward：回合基础积分（进化 ×1.5、诅咒 ×2 在结算处再乘）
    maxPlants：可选植物数
-   baseSpd/baseDmg/baseHp：方案A 开局一次性底子倍率（spawn 时乘一次，不复利）
+   baseSpd/baseDmg/baseHp：方案A 开局一次性底子倍率（spawn 时乘一次，不复利）；诅咒第 50 回合起 baseHp 再 ×3
    ashPierce：灰烬（坍缩黑洞）是否无视护甲；进化/诅咒先扣防具 */
 const DIFFICULTIES = [
   { name:'普通', hpGrow:0.2, armor:5,   biteGrow:0.1, reward:1000, maxPlants:3, baseSpd:1.1, baseDmg:1.2, baseHp:1.2, ashPierce:true  },
@@ -894,18 +985,21 @@ let spBuffs = {
   garlicBurst: 0, poisonCloudBind: false,
   blazePierce: false, blazeRampage: false,
   firePurple: 0,
-  doomRecord: 0
+  doomRecord: 0,
+  trueDoom: false, shieldCentury: false, obsidianGuard: false,
+  charmRush: false, charmSquad: false
 };
 
 /* 超级冷寂寒冰菇：极寒之力层数（全场共享、无上限） */
 let avalancheStacks = 0;
 
-/* 超级冷寂毁灭菇：冰系伤害记录值（本局共享，跨回合继承，死亡保留） */
+/* 超级冷寂毁灭菇：冰系伤害记录值（本局共享，跨回合继承，死亡保留；按转化率计入） */
 let doomRecord = 0;
-const DOOM_MIN_RECORD = 100000;
+const DOOM_MIN_RECORD = 1000000;   /* 记录值必须高于 100 万，才能手动点击植株释放 */
 const DOOM_WINDUP = 5000;   /* 锁定后蓄力 5 秒，期间即使植株死亡也必定出手 */
 let doomPending = null;
-function doomRecordRate(){ return 1 + 0.1 * (spBuffs.doomRecord || 0); }
+/* 冰系伤害转化进记录值的比率：基础 50%，词条每级 +5%，买满 10 次 = 100% */
+function doomRecordRate(){ return Math.min(1, 0.5 + 0.05 * (spBuffs.doomRecord || 0)); }
 
 /* 僵尸词条（9 的倍数回合选择，整局有效） */
 let zombieBuffs = { ghostBanner:false, obsidianArmor:false, dodge:false, rally:false };
@@ -964,7 +1058,7 @@ function renderRoleChoices(keyword){
 }
 /* ==================== 选人流程（续） ==================== */
 function toggleRole(k, d){
-  const max = trainingMode ? 3 : diffCfg().maxPlants;
+  const max = trainingMode ? 10 : diffCfg().maxPlants;   /* 训练模式最多可选 10 株 */
   const t = PLANT_TEMPLATES[k];
   if (selectedRoles.indexOf(k) >= 0){
     openConfirm('确定移除【' + t.name + '】？', function(){
@@ -1051,7 +1145,9 @@ function resetRunState(roles, diff){
     garlicBurst: 0, poisonCloudBind: false,
     blazePierce: false, blazeRampage: false,
     firePurple: 0,
-    doomRecord: 0
+    doomRecord: 0,
+    trueDoom: false, shieldCentury: false, obsidianGuard: false,
+    charmRush: false, charmSquad: false
   };
   avalancheStacks = 0;
   doomRecord = 0;
@@ -1067,6 +1163,7 @@ function resetRunState(roles, diff){
   pendingBuffs = [];
   damageStats = {};
   totalDamage = 0;
+  runDamageTotal = 0;
   statsDirty = true;
   trainStats = { elapsed:0, last:0 };
 }
@@ -1349,6 +1446,7 @@ function doImportCode(){
 }
 
 function tryNextRound(){
+  closeShopPage();
   /* 敌方强化词条：第 9 回合起在 9 的倍数回合弹出，只列还没选过的；全选完不再弹 */
   if (round % 9 === 0 && ZOMBIE_BUFF_DEFS.some(function(o){ return !zombieBuffs[o.id]; })){
     openZombieBuffModal();
@@ -1400,7 +1498,9 @@ const t = PLANT_TEMPLATES[key];
   const sM = speedMult(key);
   const pM = powerMult(key);
   const hM = hpMult(key) + shopBuffs.hpUp * 1.0;
-  const hpMax = t.hp * hM;
+  let hpMax = t.hp * hM;
+  /* 世纪之盾：黑曜石高坚果自身血量 ×4 */
+  if (key === 'obsidian' && spBuffs.shieldCentury) hpMax *= 4;
   let dmg = t.damage * pM;
   if (key.indexOf('super') >= 0 && hasGod) dmg *= 3;
 
@@ -1436,6 +1536,7 @@ const t = PLANT_TEMPLATES[key];
     knockback: !!t.knockback,
     charmShroom: !!t.charmShroom,
     summonTimer: 8000,
+    squadPending: !!t.charmShroom,
     healBlockTimer: 0,
     isDefense: !!t.isDefense,
     noBlock: !!t.noBlock,
@@ -1517,8 +1618,10 @@ function makeZombieObj(key, x, y){
   const dc = diffCfg();
   /* 血量线性成长：总血 = 基础 ×(1+hpGrow×(回合-1)) */
   const grow = 1 + dc.hpGrow * (round - 1);
-  /* 方案A 开局一次性底子加成：spawn 时乘一次，不复利 */
-  const baseHp = dc.baseHp;
+  /* 方案A 开局一次性底子加成：spawn 时乘一次，不复利
+     所有难度：第 50 回合起血量底子再 ×3（如诅咒 200% → 600%） */
+  let baseHp = dc.baseHp;
+  if (round >= 50) baseHp *= 3;
   const totalHp = Math.round(t.hp * grow * baseHp);
   const layers = [];
   if (t.layers){
@@ -1907,6 +2010,7 @@ const isAsh = !!opt.ash;
     effects.push({ type:'text', x:z.x, y:z.y-40, text:'斩杀！', life:1000, maxLife:1000, color:'#ff00ff' });
   }
 
+  if (dmg > 0) runDamageTotal += dmg;   /* 本局累计：不论来源都记 */
   if (damageStats[src] !== undefined){
     damageStats[src] += dmg;
     totalDamage += dmg;
@@ -1960,6 +2064,12 @@ function killZombie(z){
 }
 /* ==================== 子弹 ==================== */
 function fireBullet(p, angle, dmg, aoe, big, type){
+  /* 力大砖飞：所有樱桃类伤害 ×10 并转为灰烬；真正的毁灭菇：所有毁灭类子弹 ×4 并转为灰烬 */
+  let ashShot = (type === 'fire_p' || type === 'fire_y');
+  const isCherryFam = (p.key === 'cherry' || p.key === 'cherry_super');
+  const isDoomFam = (p.key === 'destroyer_super' || p.key === 'doom_gatling');
+  if (isCherryFam && spBuffs.bruteForce){ dmg *= 10; ashShot = true; }
+  if (isDoomFam && spBuffs.trueDoom){ dmg *= 4; ashShot = true; }
   bullets.push({
     x: p.x,
     y: p.y,
@@ -1969,6 +2079,7 @@ function fireBullet(p, angle, dmg, aoe, big, type){
     aoe: !!aoe,
     big: !!big,
     type: type || 'normal',
+    ash: ashShot,
     color: p.color,
     dead: false,
     sourceName: p.name,
@@ -2036,12 +2147,14 @@ function updatePlants(dt){
 
     /* ---------- 超级魅惑菇：每 8 秒召唤一波（随机 3~9 只，加权池，无上限） ---------- */
     if (p.charmShroom){
+      /* 大军压境：出场立即召唤一次铁豆小组 */
+      if (p.squadPending){ p.squadPending = false; if (spBuffs.charmSquad) summonIronSquad(p); }
       p.summonTimer -= dt;
       if (p.summonTimer <= 0){
         /* 召唤间隔同开火间隔：吃植物速度词条 speedMult 与基因攻速 1.15^gLv，
            与开火间隔同一套倍率；最快封顶 2000ms，不会越点越快 */
         const gLv = shopBuffs.gene;
-        p.summonTimer = Math.max(2000, 8000 / (p.speedMult || 1) / Math.pow(1.15, gLv));
+        p.summonTimer = Math.max(spBuffs.charmRush ? 500 : 2000, 8000 / (p.speedMult || 1) / Math.pow(1.15, gLv));
         const count = 3 + Math.floor(Math.random() * 7);
         const pool = [['black_olive', 0.25], ['black_iron_nut', 0.20], ['clown', 0.20], ['olive_gunner', 0.20], ['giant_red', 0.15]];
         for (let s = 0; s < count; s++){
@@ -2063,6 +2176,17 @@ function updatePlants(dt){
           zombies.push(m);
         }
         effects.push({ type:'text', x:p.x, y:p.y - 30, text:'召唤！', life:1000, maxLife:1000, color:'#ff90d0' });
+        /* 大军压境：每次召唤僵尸时额外召唤一次铁豆小组 */
+        if (spBuffs.charmSquad) summonIronSquad(p);
+      }
+    }
+
+    /* 黑曜护体：黑曜石高坚果每 3 秒回复 5% 最大血量 */
+    if (spBuffs.obsidianGuard && p.key === 'obsidian'){
+      p.guardRegen = (p.guardRegen || 0) + dt;
+      if (p.guardRegen >= 3000){
+        p.guardRegen -= 3000;
+        if (p.healBlockTimer <= 0) p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.05);
       }
     }
 
@@ -2094,15 +2218,30 @@ function updatePlants(dt){
       while (p.snapLog.length && p.snapClock - p.snapLog[0].t > 4000) p.snapLog.shift();
 
       /* 开洞状态机：冷却 5 秒 → 生成黑洞 → 黑洞坍缩 → 再冷却 5 秒；
-         黑洞尽量生成在正前方、朝僵尸一侧（右侧）；开洞瞬间获得 16000 护盾 */
+         黑洞跟着最近的僵尸走：朝它的方向吸附到正上/正下/正左/正右，开洞瞬间获得 16000 护盾 */
       if (p.holeState === 'cooling'){
         p.holeTimer -= dt;
         if (p.holeTimer <= 0){
           p.shield = Math.max(p.shield, 16000);
           p.shieldCap = Math.max(p.shieldCap || 0, 16000);
+          /* 洞心朝最近的僵尸方向生成：角度吸附到上/下/左/右四个正方向，再放在植株边缘外 60px */
+          let dirX = 1, dirY = 0;
+          let nearestZ = null, nearD = Infinity;
+          for (let i = 0; i < zombies.length; i++){
+            const z = zombies[i];
+            if (z.dead || z.isCharmed) continue;
+            const d = Math.hypot(z.x - p.x, z.y - p.y);
+            if (d < nearD){ nearD = d; nearestZ = z; }
+          }
+          if (nearestZ){
+            const quarter = Math.round(Math.atan2(nearestZ.y - p.y, nearestZ.x - p.x) / (Math.PI / 2)) * (Math.PI / 2);
+            dirX = Math.round(Math.cos(quarter));
+            dirY = Math.round(Math.sin(quarter));
+          }
+          const holeDist = p.r + 60;
           const bh = {
-            x: p.x + 55,
-            y: p.y,
+            x: Math.max(PAD + 24, Math.min(W - PAD - 24, p.x + dirX * holeDist)),
+            y: Math.max(PAD + 24, Math.min(H - PAD - 24, p.y + dirY * holeDist)),
             r: 22,
             baseR: 22,
             maxR: 160,
@@ -2217,7 +2356,8 @@ for (let i = 0; i < zombies.length; i++){
       }
     }
 
-    /* ---------- 超级冷寂毁灭菇：记录 ≥10 万，且贴脸 60px 或场上有任意领袖时锁定 ----------
+    /* ---------- 超级冷寂毁灭菇：自动释放（记录 ≥100 万，且贴脸 60px 或场上有任意领袖时锁定） ----------
+       也可在记录 > 100 万时手动点击植株提前释放（见画布点击监听）。
        锁定后进入 5 秒蓄力；蓄力期间即使植株被咬死，也一定会把这一发打完。 */
     if (p.isSuperDoom && !doomPending && doomRecord >= DOOM_MIN_RECORD){
       let leaderHere = false, closeHere = false;
@@ -2360,13 +2500,22 @@ let nearest = null;
         else if (p.key === 'poison_super'){ bt = 'poison'; dmg = 180; }
         else if (p.key === 'blaze_super'){ bt = 'blaze'; dmg = 400; }
         else if (p.key === 'charm_super'){ bt = 'ult_charm'; dmg = 400; }
-        else if (p.key === 'fire_super'){ bt = 'ult_fire'; dmg = 500; }
+        else if (p.key === 'fire_super'){
+          /* 大招火焰弹：与普攻同口径，25% 紫火 3600 / 75% 黄火 1200（吃「紫焰倾泻」加成） */
+          const upurple = Math.random() < Math.min(1, 0.25 + 0.20 * (spBuffs.firePurple || 0));
+          bt = upurple ? 'fire_p' : 'fire_y';
+          dmg = upurple ? 3600 : 1200;
+        }
         else if (p.key === 'iron_gunner_super'){ bt = 'iron'; dmg = 800; }
         else {
           const r = Math.random();
           if (r < 0.25){ bt = 'ult_normal'; dmg = 80; }
 else if (r < 0.5){ bt = 'ult_charm'; dmg = 30; }
-          else if (r < 0.75){ bt = 'ult_fire'; dmg = 40; }
+          else if (r < 0.75){
+            /* 火焰豌豆：50% 紫弹 / 50% 黄弹（大招口径，紫弹 80 / 黄弹 40） */
+            if (Math.random() < 0.5){ bt = 'fire_p'; dmg = 80; }
+            else { bt = 'fire_y'; dmg = 40; }
+          }
           else { bt = 'ult_ice'; dmg = 30; }
         }
 
@@ -2452,7 +2601,7 @@ function frostMarkAdd(z, n){
 }
 
 /* ==================== 超级冷寂寒冰菇 ==================== */
-/* 极寒之力：每层 +8% 伤害（无上限）；前 200 层每层 +5% 攻速、+5% 溅射范围；每 10 层溅射冻结值 +5 */
+/* 极寒之力：每层 +8% 伤害（无上限）；前 200 层每层 +5% 攻速、溅射范围 +1px；每 10 层溅射冻结值 +5 */
 function avalancheBonus(){
   return 1 + 0.08 * avalancheStacks;
 }
@@ -2482,7 +2631,7 @@ function avalancheStrike(p){
   p.avalancheHits = (p.avalancheHits || 0) + 1;
   const pm = p.powerMult || 1;
   const base = p.damage * avalancheBonus();
-  const splashR = 75 * (1 + 0.05 * Math.min(avalancheStacks, 200)) * (boughtOnce.explosive ? 1.5 : 1);
+  const splashR = (75 + 1 * Math.min(avalancheStacks, 200)) * (boughtOnce.explosive ? 1.5 : 1);
   const freezeAdd = 30 + Math.floor(avalancheStacks / 10) * 5;
 
   /* 直击：冻结 2 秒 + 溅射 */
@@ -2554,6 +2703,29 @@ function beginDoomCharge(p){
   effects.push({ type:'text', x:p.x, y:p.y-42, text:'蓄力 5 秒…', life:DOOM_WINDUP, maxLife:DOOM_WINDUP, color:'#b0e8ff' });
 }
 
+/* 手动释放：记录值高于 100 万时，点击场上的冷寂毁灭菇即可开始蓄力 */
+function doomPlantAt(x, y){
+  let best = null, bd = Infinity;
+  for (let i = 0; i < plants.length; i++){
+    const p = plants[i];
+    if (p.hp <= 0 || !p.isSuperDoom) continue;
+    const d = Math.hypot(p.x - x, p.y - y);
+    if (d <= p.r + 18 && d < bd){ bd = d; best = p; }
+  }
+  return best;
+}
+cv.addEventListener('click', function(e){
+  const rect = cv.getBoundingClientRect();
+  const sx = cv.width / (rect.width || cv.width), sy = cv.height / (rect.height || cv.height);
+  const x = (e.clientX - rect.left) * sx;
+  const y = (e.clientY - rect.top) * sy;
+  const p = doomPlantAt(x, y);
+  if (!p) return;
+  if (doomPending){ notify('已经有一发在蓄力了'); return; }
+  if (doomRecord <= DOOM_MIN_RECORD){ notify('记录值未超过 100 万，还不能释放'); return; }
+  beginDoomCharge(p);
+});
+
 /* 蓄力计时独立于植株存活：植株被咬死也不取消，5 秒后照样出手 */
 function updateDoomPending(dt){
   if (!doomPending) return;
@@ -2573,7 +2745,8 @@ function superDoomBurst(p){
   /* 先清零，避免中途异常导致下一帧反复触发、满屏重复文字把循环拖死 */
   doomRecord = 0;
   const ashMul = spBuffs.avalancheFull ? 3 : 1;
-  const truePct = spBuffs.avalancheHundred ? 0.5 : 0.2;
+  /* 真伤不再额外叠加：从本次灰烬里切出 5%（悬冰百丈 → 20%）走真实伤害，其余仍为灰烬 */
+  const truePct = spBuffs.avalancheHundred ? 0.20 : 0.05;
   const ashBase = rec * 3 * ashMul;
   const pm = p.powerMult || 1;
 
@@ -2585,8 +2758,9 @@ function superDoomBurst(p){
     if (z.dead || z.isCharmed) continue;
     let d = ashBase;
     if (z.freezeTimer > 0) d *= (spBuffs.absoluteZero ? 16 : 4);   /* 灰烬吃冰冻增伤 */
-    damageZombie(z, d, z.x, z.y, p.name, { ash:true });
-    if (!z.dead) damageZombie(z, d * truePct, z.x, z.y, p.name, { trueDmg:true });
+    const truePart = d * truePct;
+    damageZombie(z, d - truePart, z.x, z.y, p.name, { ash:true });
+    if (!z.dead) damageZombie(z, truePart, z.x, z.y, p.name, { trueDmg:true });
     effects.push({ type:'circle', x:z.x, y:z.y, r:0, maxR:Math.max(40, z.r + 20), life:450, maxLife:450, color:'#b0e8ff' });
   }
 
@@ -2597,13 +2771,8 @@ function superDoomBurst(p){
   }
 }
 function superDoomDeath(p){
-  let maxSum = 0;
-  for (let i = 0; i < zombies.length; i++){
-    const z = zombies[i];
-    if (z.dead || z.isCharmed) continue;
-    maxSum += z.maxHp;
-  }
-  let ash = 500000 + maxSum * 0.5;
+  /* 亡语固定 100 万灰烬，吃植物力量加成 */
+  let ash = 1000000 * (p.powerMult || 1);
   if (spBuffs.avalancheFull) ash *= 3;   /* 冰封千里：灰烬 +200% */
   effects.push({ type:'text', x:p.x, y:p.y-42, text:'亡语·冷寂终焉！', life:1600, maxLife:1600, color:'#b0e8ff' });
   for (let i = 0; i < zombies.length; i++){
@@ -2851,7 +3020,7 @@ function onBulletHit(b, z){
   }
 
   /* ---- 黑将军禁疗：治疗转反伤（这里体现为回复无效，见 loop） ---- */
-  damageZombie(z, dmg, b.x, b.y, b.sourceName, { crit: b.crit, pierceArmor: b.pierce, armorMul: b.ember ? 1.5 : 1, ice: isIce, ash: (b.type === 'fire_p' || b.type === 'fire_y') });
+  damageZombie(z, dmg, b.x, b.y, b.sourceName, { crit: b.crit, pierceArmor: b.pierce, armorMul: b.ember ? 1.5 : 1, ice: isIce, ash: !!(b.ash || b.type === 'fire_p' || b.type === 'fire_y') });
 
   /* ---- 铁豆击退：基础 5%，重击每层 +5%，封顶 50%；命中后沿子弹前进方向把僵尸往后推 10px（不直接击杀）；
      被推出屏幕的普通僵尸直接抹除；究极小鬼国王已免疫击退、不进此分支 ---- */
@@ -2876,7 +3045,6 @@ function onBulletHit(b, z){
   if (b.aoe || b.big || b.type === 'cherry'){
     const radius = (b.big ? 100 : 70) * (boughtOnce.explosive ? 1.5 : 1);
     let aoeDmg = b.damage;
-    if (hasForce && b.sourceName && b.sourceName.indexOf('樱桃') >= 0) aoeDmg *= 4;
 effects.push({
       type:'circle', x:b.x, y:b.y, r:0, maxR:radius,
       life:350, maxLife:350, color: b.big ? '#c080ff' : (b.color || '#ff6060')
@@ -2889,7 +3057,7 @@ effects.push({
         let sd = aoeDmg;
                 if (isIce && o.freezeTimer > 0) sd *= spBuffs.absoluteZero ? 16 : 4;
 
-        damageZombie(o, sd, o.x, o.y, b.sourceName, isIce ? { ice:true } : undefined);
+        damageZombie(o, sd, o.x, o.y, b.sourceName, { ice: isIce, ash: !!b.ash });
         if (isIce) addFreezeValue(o, 20);
       }
     }
@@ -2935,8 +3103,8 @@ function bestPoisonDamagePlant(){
   return best;
 }
 
-/* 毒瘴：初始 1 层 / 半径 50；每多一层 +5px；合并只加半径不加层；上限 400px */
-const POISON_CLOUD_MAX_R = 400;
+/* 毒瘴：初始 1 层 / 半径 50；每多一层 +5px；合并只加半径不加层；上限 200px */
+const POISON_CLOUD_MAX_R = 200;
 function poisonCloudMax(){ return spBuffs.poisonCloudBind ? 3 : 2; }
 
 function spawnPoisonCloud(z, src){
@@ -3159,6 +3327,7 @@ function updateBlackholes(dt){
           const killDmg = z.hp;
           z.hp = 0;
           damageStats['坍缩黑洞'] = (damageStats['坍缩黑洞'] || 0) + killDmg;
+          runDamageTotal += killDmg;
           totalDamage += killDmg;
           statsDirty = true;
           bh.totalDealt = (bh.totalDealt || 0) + killDmg;
@@ -3174,7 +3343,18 @@ function updateBlackholes(dt){
         }
       }
 
-      /* 通知曜辰坚果：黑洞已坍缩，重新进入 5 秒冷却；明确不做爆炸回血（已移除 yaoGreed 回盾） */
+      /* 金蛋·无尽贪婪：坍缩后按黑洞造成伤害的 50% 回盾，单次上限 50000 */
+      if (bh.fromYaochen && bh.owner && spBuffs.yaoGreed){
+        const dealt = bh.totalDealt || 0;
+        const heal = Math.min(50000, dealt * 0.5);
+        if (heal > 1){
+          bh.owner.shield += heal;
+          bh.owner.shieldCap = Math.max(bh.owner.shieldCap || 0, bh.owner.shield);
+          effects.push({ type:'text', x:bh.owner.x, y:bh.owner.y - 46, text:'金蛋回盾 +' + fmt(heal), life:1200, maxLife:1200, color:'#ffd76a' });
+        }
+      }
+
+      /* 通知曜辰坚果：黑洞已坍缩，重新进入 5 秒冷却 */
             if (bh.fromYaochen && bh.owner){
         bh.owner.holeState = 'cooling';
         bh.owner.holeTimer = 5000;
@@ -3767,6 +3947,26 @@ for (let i = 0; i < 3; i++){
   }
 }
 
+/* 大军压境·铁豆小组：8 只魅惑机枪黑橄榄，血量 ×3、速度 ×2 */
+function summonIronSquad(p){
+  const pm = p.powerMult || 1;
+  const addOne = function(key){
+    const m = makeZombieObj(key, p.x + (Math.random() - 0.5) * 40, p.y + (Math.random() - 0.5) * 40);
+    m.isCharmed = true;
+    m.noMerge = true;
+    m.r = 10;
+    const total = m.hp + m.layers.reduce(function(sum, L){ return sum + L.hp; }, 0);
+    m.layers = [];
+    m.maxHp = Math.max(1, Math.round(total / 10 * 3));   /* 血量 ×3 */
+    m.hp = m.maxHp;
+    m.biteDmg = Math.round(m.biteDmg * pm);
+    m.vx = Math.abs(ZOMBIE_SPEED * m.speedMult) * 2;      /* 速度 ×2 */
+    zombies.push(m);
+  };
+  for (let i = 0; i < 8; i++) addOne('olive_gunner');
+  effects.push({ type:'text', x:p.x, y:p.y - 52, text:'铁豆小组！', life:1200, maxLife:1200, color:'#ffd76a' });
+}
+
 /* ==================== 植物受伤 ==================== */
 function applyDamageToPlant(p, dmg, isTrue, src){
   if (p.hp <= 0) return;
@@ -3798,15 +3998,18 @@ function applyDamageToPlant(p, dmg, isTrue, src){
     p.recorded = dmg;
   }
 
-  /* 冰萃火炼：黑曜石坚果、玄钢坚果、玄钢地刺、黑曜石堡垒坚果受到的伤害全部÷2 */
+  /* 冰萃火炼：黑曜石高坚果、玄钢坚果、玄钢地刺、黑曜石堡垒坚果受到的伤害全部÷2 */
   if (spBuffs.iceQuench && (p.key === 'obsidian' || p.key === 'steel_nut' || p.isSpike || p.obsidianFort)){
     dmg *= 0.5;
   }
 
   if (!isTrue && p.limitDmg > 0){
-    /* 限伤：每次最多吃 limitDmg（按帧折算更合理，这里直接按瞬时上限处理） */
-    if (dmg > p.limitDmg){
-      dmg = p.limitDmg;
+    /* 限伤：每次最多吃 limitDmg（按帧折算更合理，这里直接按瞬时上限处理）
+       黑曜护体：黑曜石高坚果限伤 1000 → 100 */
+    let limitNow = p.limitDmg;
+    if (spBuffs.obsidianGuard && p.key === 'obsidian') limitNow = 100;
+    if (dmg > limitNow){
+      dmg = limitNow;
     }
     /* 曜辰冷却期 33% 减伤 */
     if (p.isYaochen && p.reviveCd > 0) dmg *= 0.67;
@@ -3824,6 +4027,14 @@ function applyDamageToPlant(p, dmg, isTrue, src){
     p.shield -= use;
     dmg -= use * eff;
   }
+
+  /* 世纪之盾：黑曜石高坚果自身 50% 减伤，其他植物 20% 减伤
+     黑曜护体：黑曜石高坚果减伤拉满（不吃伤害） */
+  if (spBuffs.shieldCentury){
+    if (p.key === 'obsidian') dmg *= 0.5;
+    else dmg *= 0.8;
+  }
+  /* 黑曜护体：黑曜石高坚果限伤从 1000 收紧到 100（不是免伤） */
 
   p.hp -= dmg;
 
@@ -3854,7 +4065,7 @@ function applyDamageToPlant(p, dmg, isTrue, src){
     }
   }
 
-  /* 超级冷寂毁灭菇死亡：亡语全屏灰烬 = 50 万 + 全场僵尸最大血量总和 ×50%（记录保留） */
+  /* 超级冷寂毁灭菇死亡：亡语全屏灰烬 = 100 万（吃力量），记录保留 */
   if (p.isSuperDoom && p.hp <= 0 && !p.doomDeath){
     p.doomDeath = true;
     superDoomDeath(p);
@@ -4179,6 +4390,37 @@ function maybeOfferScoreBoost(container){
   container.insertBefore(offer, container.firstChild);
 }
 
+/* 商店独立全屏页：出现规则不变（第 9 轮首开、第 10 轮不出、之后每 10 轮），只是从结算面板里独立出来 */
+function openShopPage(){
+  const rd = document.getElementById('shopRound');
+  if (rd) rd.textContent = '第 ' + round + ' 回合';
+  const sp = document.getElementById('statsPopup');
+  if (sp) sp.style.display = 'none';   /* 每次进商店先收起统计面板 */
+  renderShop();
+  const page = document.getElementById('shopPage');
+  if (page) page.classList.add('show');
+}
+function closeShopPage(){
+  const page = document.getElementById('shopPage');
+  if (page) page.classList.remove('show');
+  const sp = document.getElementById('statsPopup');
+  if (sp) sp.style.display = 'none';   /* 商店页关掉时把统计面板一起收起来 */
+}
+/* 商店底部「进入下一回合」：买完直接走，不用再退回结算页 */
+function shopNextRound(){
+  tryNextRound();   /* 内部会先 closeShopPage() */
+}
+
+/* 商店左上角「统计数据」：只读面板，不影响购买 */
+function openShopStats(){
+  const p = document.getElementById('statsPopup');
+  if (!p) return;
+  if (p.style.display === 'block'){ p.style.display = 'none'; return; }
+  statsDirty = false;
+  renderStatsPanel();
+  p.style.display = 'block';
+}
+
 function endGame(won){
   if (gameOver) return;
   gameOver = true;
@@ -4192,7 +4434,8 @@ function endGame(won){
   const buffLayout = document.getElementById('buffLayout');
   const buffContainer = document.getElementById('buffContainer');
   const nextBtn = document.getElementById('nextRoundBtn');
-  const shopContainer = document.getElementById('shopContainer');
+  const shopOpenBtn = document.getElementById('shopOpenBtn');
+  const shopHint = document.getElementById('shopHint');
   const btn = document.getElementById('resultBtn');
 
   buffLayout.innerHTML = '';
@@ -4201,41 +4444,55 @@ function endGame(won){
   try {
 if (won){
     btn.style.display = 'none';
-    buffContainer.style.display = 'block';
 
     /* 商店：第 9 轮首开，第 10 轮不出（避免连着买两次），之后每 10 轮（20、30、40…）开放；每次商店回合重新陈列一批 */
-    if (round === 9 || (round % 10 === 0 && round >= 20)){
+    const shopRoundNow = (round === 9 || (round % 10 === 0 && round >= 20));
+    if (shopRoundNow){
+      /* 买词条的回合：只能进商店买词条，加强项不给选，直接给“进入下一回合” */
+      buffContainer.style.display = 'none';
+      buffLayout.innerHTML = '';
+      if (shopHint) shopHint.style.display = 'block';
       shopRoll = null;
-      shopContainer.style.display = 'block';
-      renderShop();
+      if (shopOpenBtn) shopOpenBtn.style.display = 'block';
+      renderShop();          /* 先渲染好，点“进入商店”立刻能看 */
+      nextBtn.style.display = 'inline-block';
+      nextBtn.className = 'nextBtn enabled';
+      nextBtn.onclick = tryNextRound;
     } else {
-      shopContainer.style.display = 'none';
-    }
+      if (shopOpenBtn) shopOpenBtn.style.display = 'none';
+      if (shopHint) shopHint.style.display = 'none';
+      buffContainer.style.display = 'block';
+      buildBuffPanel(buffLayout, updateNextBtn);
+      maybeOfferScoreBoost(buffContainer);
+      nextBtn.style.display = 'inline-block';
+      nextBtn.className = 'nextBtn disabled';
 
-    buildBuffPanel(buffLayout, updateNextBtn);
-    maybeOfferScoreBoost(buffContainer);
-
-    function updateNextBtn(){
-      if (pendingBuffs.length > 0) nextBtn.className = 'nextBtn enabled';
-      else nextBtn.className = 'nextBtn disabled';
+      function updateNextBtn(){
+        if (pendingBuffs.length > 0) nextBtn.className = 'nextBtn enabled';
+        else nextBtn.className = 'nextBtn disabled';
+      }
+      nextBtn.onclick = tryNextRound;
     }
-    nextBtn.onclick = tryNextRound;
   } else {
     buffContainer.style.display = 'none';
-    shopContainer.style.display = 'none';
+    if (shopOpenBtn) shopOpenBtn.style.display = 'none';
+    if (shopHint) shopHint.style.display = 'none';
+    nextBtn.style.display = 'none';
     btn.style.display = 'inline-block';
   }
   } catch(err){
     console.error('结算面板异常', err);
-    shopContainer.style.display = 'none';
+    if (shopOpenBtn) shopOpenBtn.style.display = 'none';
+    if (shopHint) shopHint.style.display = 'none';
     if (won){
       /* 赢了但面板构建失败：不吞掉这一局，直接开放“进入下一回合” */
-      buffContainer.style.display = 'block';
+      nextBtn.style.display = 'inline-block';
       nextBtn.className = 'nextBtn enabled';
       nextBtn.onclick = tryNextRound;
       btn.style.display = 'none';
     } else {
       buffContainer.style.display = 'none';
+      nextBtn.style.display = 'none';
       btn.style.display = 'inline-block';
     }
   }
@@ -4374,6 +4631,8 @@ function rollShop(){
 function renderShop(){
   const box = document.getElementById('shopLayout');
   document.getElementById('shopScore').textContent = score;
+  const rd = document.getElementById('shopRound');
+  if (rd) rd.textContent = '第 ' + round + ' 回合';
   box.innerHTML = '';
 
   function addBtn(label, bg, owned, onClick){
@@ -4419,17 +4678,20 @@ function renderShop(){
     }
   });
 
-  /* 刷新商品：1000 积分重抽一批 */
-  const refreshBtn = document.createElement('button');
-  refreshBtn.textContent = '刷新商品 (1000 积分)';
-  refreshBtn.style.background = '#4a8a4a';
-  refreshBtn.onclick = function(){
-    if (score < 1000){ notify('积分不足！'); return; }
-    score -= 1000;
-    rollShop();
-    renderShop();
-  };
-  box.appendChild(refreshBtn);
+  /* 刷新商品：1000 积分重抽一批；单独一条放在所有词条上面 */
+  const toolbar = document.getElementById('shopToolbar');
+  if (toolbar){
+    toolbar.innerHTML = '';
+    const refreshBtn = document.createElement('button');
+    refreshBtn.textContent = '刷新商品 (1000 积分)';
+    refreshBtn.onclick = function(){
+      if (score < 1000){ notify('积分不足！'); return; }
+      score -= 1000;
+      rollShop();
+      renderShop();
+    };
+    toolbar.appendChild(refreshBtn);
+  }
 
   /* 机枪本色 → 任何超级机枪 */
   if (hasAnySuper()){
@@ -4475,12 +4737,13 @@ function renderShop(){
     });
   }
 
-  /* 力大砖飞 → 樱桃超级 */
-  if (hasRole('cherry_super')){
+  /* 力大砖飞 → 只有「樱桃机枪」在场时才刷出（3.5 万） */
+  const cherryOnField = plants.some(function(p){ return p.hp > 0 && p.key === 'cherry'; });
+  if (cherryOnField){
     if (spBuffs.bruteForce) addBtn('力大砖飞', null, true, null);
-    else addBtn('力大砖飞 (30000)', '#c03030', false, function(){
-      if (score < 30000){ notify('积分不足！'); return; }
-      score -= 30000; spBuffs.bruteForce = true; renderShop();
+    else addBtn('力大砖飞 (35000)', '#c03030', false, function(){
+      if (score < 35000){ notify('积分不足！'); return; }
+      score -= 35000; spBuffs.bruteForce = true; renderShop();
     });
   }
 
@@ -4545,6 +4808,20 @@ function renderShop(){
     });
   }
 
+  /* 超级魅惑菇专属词条：急速出发 / 大军压境 */
+  if (hasRole('super_charm_shroom')){
+    if (spBuffs.charmRush) addBtn('急速出发', null, true, null);
+    else addBtn('急速出发 (20000)', '#c05090', false, function(){
+      if (score < 20000){ notify('积分不足！'); return; }
+      score -= 20000; spBuffs.charmRush = true; renderShop();
+    });
+    if (spBuffs.charmSquad) addBtn('大军压境', null, true, null);
+    else addBtn('大军压境 (40000)', '#8a2a5a', false, function(){
+      if (score < 40000){ notify('积分不足！'); return; }
+      score -= 40000; spBuffs.charmSquad = true; renderShop();
+    });
+  }
+
   /* 究极毁灭机枪射手专属词条 */
   if (hasRole('doom_gatling')){
     if (spBuffs.doomRest) addBtn('枕戈待旦', null, true, null);
@@ -4573,13 +4850,27 @@ function renderShop(){
     });
   }
 
-  /* 超级冷寂毁灭菇专属词条：燃尽此身，2.5 万一次、限 10 次，每次记录效率 +10% */
+  /* 超级冷寂毁灭菇专属词条：万霜归元，2.5 万一次、限 10 次，每次转化率 +5%（50%→100%） */
   if (hasRole('cold_doom')){
     const drLv = spBuffs.doomRecord || 0;
-    if (drLv >= 10) addBtn('燃尽此身 10/10', null, true, null);
-    else addBtn('燃尽此身 ' + drLv + '/10 (25000)', '#1e5a9a', false, function(){
+    if (drLv >= 10) addBtn('万霜归元 10/10', null, true, null);
+    else addBtn('万霜归元 ' + drLv + '/10 (25000)', '#1e5a9a', false, function(){
       if (score < 25000){ notify('积分不足！'); return; }
       score -= 25000; spBuffs.doomRecord = drLv + 1; renderShop();
+    });
+  }
+
+  /* 黑曜石高坚果专属词条：世纪之盾 / 黑曜护体（各 3 万） */
+  if (hasRole('obsidian')){
+    if (spBuffs.shieldCentury) addBtn('世纪之盾', null, true, null);
+    else addBtn('世纪之盾 (30000)', '#4a4a52', false, function(){
+      if (score < 30000){ notify('积分不足！'); return; }
+      score -= 30000; spBuffs.shieldCentury = true; renderShop();
+    });
+    if (spBuffs.obsidianGuard) addBtn('黑曜护体', null, true, null);
+    else addBtn('黑曜护体 (30000)', '#2a2a32', false, function(){
+      if (score < 30000){ notify('积分不足！'); return; }
+      score -= 30000; spBuffs.obsidianGuard = true; renderShop();
     });
   }
 
@@ -4644,6 +4935,13 @@ function renderShop(){
       score -= 30000; spBuffs.poisonCloudBind = true; renderShop();
     });
   }
+
+  /* 通用词条：真正的毁灭菇，4 万，所有毁灭类子弹 ×4 并转灰烬 */
+  if (spBuffs.trueDoom) addBtn('真正的毁灭菇', null, true, null);
+  else addBtn('真正的毁灭菇 (40000)', '#6a2a9a', false, function(){
+    if (score < 40000){ notify('积分不足！'); return; }
+    score -= 40000; spBuffs.trueDoom = true; renderShop();
+  });
 
   /* 赤焰通用词条：百步穿杨 / 烈火燎原（不选植物也刷出） */
   if (spBuffs.blazePierce) addBtn('百步穿杨', null, true, null);
@@ -4890,19 +5188,27 @@ else if (b.type.indexOf('poison') >= 0) ctx.fillStyle = '#80ff80';
       ctx.stroke();
     }
 
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
-    ctx.fillStyle = p.color;
-    ctx.fill();
-    ctx.strokeStyle = p.glow;
-ctx.lineWidth = 2.5;
-    ctx.stroke();
+    const spr = plantSprite(p.key);
+    if (spr){
+      /* 有贴图：按植株半径 2.6 倍绘制，居中压在原来的判定圈上（相邻株之间基本不糊在一起） */
+      const s = p.r * 2.6;
+      ctx.drawImage(spr, p.x - s/2, p.y - s/2, s, s);
+    } else {
+      /* 没贴图（赤焰机枪 / 赤焰超级机枪 / 蚀心瘴草 / 卷涡弩炮 / 霜印冰蕊）：色块 + 简称 */
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+      ctx.strokeStyle = p.glow;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
 
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 12px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(p.shortName || p.name.slice(0, 2), p.x, p.y + 4);
-    ctx.textAlign = 'left';
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.shortName || p.name.slice(0, 2), p.x, p.y + 4);
+      ctx.textAlign = 'left';
+    }
 
     if (settings.showHpBar){
       drawHPBar(p.x, p.y - p.r - 12, 50, 5, p.hp / p.maxHp, '#5cb85c');
@@ -5121,17 +5427,17 @@ ctx.font = 'bold 12px sans-serif';
       lines.push({ t: '极寒之力: ' + avalancheStacks + '层', f: fS + 'px sans-serif', c:'#a0e0ff', h:lhS });
       lines.push({ t: '伤害+' + (avalancheStacks*8) + '%', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
       lines.push({ t: '攻速+' + (Math.min(avalancheStacks,200)*5) + '%', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
-      lines.push({ t: '溅射范围: ' + (75*(1+0.05*Math.min(avalancheStacks,200))*(boughtOnce.explosive?1.5:1)).toFixed(0) + 'px', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
+      lines.push({ t: '溅射范围: ' + ((75+Math.min(avalancheStacks,200))*(boughtOnce.explosive?1.5:1)).toFixed(0) + 'px', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
     }
     /* 霜印冰蕊：霜印词条状态 */
     if (p.isFrostMark){
       lines.push({ t: '霜印: 每层冰系易伤 +' + (spBuffs.frostPen50 ? 50 : 15) + '%' + (spBuffs.frostNoCap ? '（无上限）' : '（上限6层）'), f: fS + 'px sans-serif', c:'#90d0ff', h:lhS });
     }
-    /* 超级冷寂毁灭菇：记录值无上限，10 万只是触发线 */
+    /* 超级冷寂毁灭菇：记录值无上限，100 万只是手动释放线 */
     if (p.isSuperDoom){
       lines.push({ t: '记录值: ' + fmt(doomRecord) + '（无上限）', f: fS + 'px sans-serif', c:'#b0e8ff', h:lhS });
-      lines.push({ t: '触发线: ' + fmt(DOOM_MIN_RECORD), f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
-      lines.push({ t: '记录效率: ' + Math.round(doomRecordRate() * 100) + '%', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
+      lines.push({ t: '释放需求: 记录 > ' + fmt(DOOM_MIN_RECORD) + '（可点击提前释放）', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
+      lines.push({ t: '转化率: ' + Math.round(doomRecordRate() * 100) + '%', f: fS + 'px sans-serif', c:'#80ffc0', h:lhS });
     }
     if (p.shield > 0) lines.push({ t: '护盾: ' + Math.ceil(p.shield), f: fS + 'px sans-serif', c:'#8080ff', h:lhS });
     if (p.isSunGod && sunOrbLife > 0)
@@ -5253,11 +5559,7 @@ ctx.font = 'bold 12px sans-serif';
   /* ---- 伤害统计：仅在数值变化时重绘 DOM，避免每帧 innerHTML 重排造成卡顿 ---- */
   if (statsDirty){
     statsDirty = false;
-    document.getElementById('statsList').innerHTML = Object.keys(damageStats).map(function(k){
-      return '<div class="stat-row"><span>' + k + ':</span><span>' + fmt(damageStats[k]) + '</span></div>';
-    }).join('');
-    document.getElementById('statsTotal').innerHTML =
-      '<span>总伤害:</span><span>' + fmt(totalDamage) + '</span>';
+    renderStatsPanel();
   }
 }
 
